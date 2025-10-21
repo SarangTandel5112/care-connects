@@ -11,7 +11,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Field, FieldProps, FormikProps, FieldArray } from 'formik';
-import { InputNumber, Switch, Card, Divider, Button, Select, Input, Modal } from 'antd';
+import { InputNumber, Switch, Card, Divider, Button, Select, Input } from 'antd';
 import {
   DollarOutlined,
   PercentageOutlined,
@@ -19,7 +19,6 @@ import {
   PlusOutlined,
   DeleteOutlined,
   EditOutlined,
-  ExclamationCircleOutlined,
 } from '@ant-design/icons';
 import { ConsultationFormValues, PaymentMethod, PaymentStatus } from '../types/consultation.types';
 
@@ -202,6 +201,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
               {pendingAmount > 0 && (
                 <Button
                   type="primary"
+                  htmlType="button"
                   icon={<PlusOutlined />}
                   size="small"
                   onClick={() => {
@@ -233,6 +233,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                             </span>
                             <Button
                               type="default"
+                              htmlType="button"
                               size="small"
                               onClick={() => setEditingPaymentIndex(null)}
                             >
@@ -337,6 +338,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                                   <div className="flex justify-center gap-1">
                                     <Button
                                       type="text"
+                                      htmlType="button"
                                       size="small"
                                       icon={<EditOutlined />}
                                       onClick={() => setEditingPaymentIndex(index)}
@@ -344,32 +346,22 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                                     />
                                     <Button
                                       type="text"
+                                      htmlType="button"
                                       size="small"
                                       danger
                                       icon={<DeleteOutlined />}
-                                      onClick={() => {
-                                        console.log('=== DELETE PAYMENT CLICKED ===');
-                                        console.log('Payment index:', index);
-                                        console.log('Payment amount:', payment.amountPaid);
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
 
-                                        Modal.confirm({
-                                          title: 'Delete Payment Record',
-                                          icon: <ExclamationCircleOutlined />,
-                                          content: `Are you sure you want to delete payment #${index + 1} of ₹${Number(payment.amountPaid || 0).toFixed(2)}? This action cannot be undone.`,
-                                          okText: 'Delete',
-                                          okType: 'danger',
-                                          cancelText: 'Cancel',
-                                          onOk() {
-                                            console.log('Modal confirmed - deleting payment');
-                                            const newPayments = formik.values.payments.filter((_, i) => i !== index);
-                                            console.log('New payments array:', newPayments);
-                                            formik.setFieldValue('payments', newPayments);
-                                            console.log('Payment deleted successfully');
-                                          },
-                                          onCancel() {
-                                            console.log('Modal cancelled');
-                                          },
-                                        });
+                                        // Close edit mode if this payment was being edited
+                                        if (editingPaymentIndex === index) {
+                                          setEditingPaymentIndex(null);
+                                        }
+
+                                        // Delete the payment
+                                        const newPayments = formik.values.payments.filter((_, i) => i !== index);
+                                        formik.setFieldValue('payments', newPayments);
                                       }}
                                     />
                                   </div>

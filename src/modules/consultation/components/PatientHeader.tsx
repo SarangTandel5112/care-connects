@@ -112,6 +112,7 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
         {onSaveConsultation && (
           <div className="flex-shrink-0">
             <Button
+              type="button"
               onClick={(e) => onSaveConsultation?.(e)}
               loading={isSaving}
               disabled={isSaving}

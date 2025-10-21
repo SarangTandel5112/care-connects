@@ -6,7 +6,7 @@
  * Supports query params for pre-selection: /consultations?patientId=xxx&appointmentId=xxx
  */
 
-import React, { useEffect, useState, useCallback, lazy, Suspense } from 'react';
+import React, { useEffect, useState, useCallback, lazy, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Skeleton } from 'antd';
 import { usePatient } from '@/modules/consultation';
@@ -39,6 +39,10 @@ export default function ConsultationsPage() {
     appointmentIdFromQuery
   );
   const [hasUpdatedStatus, setHasUpdatedStatus] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Ref to store the form submit function
+  const formSubmitRef = useRef<(() => Promise<void>) | null>(null);
 
   // Fetch patient data if patientId is provided (hook will only fetch if ID is truthy)
   const { data: patientData, isLoading: isLoadingPatient } = usePatient(selectedPatientId || '');
@@ -122,20 +126,15 @@ export default function ConsultationsPage() {
         </div>
       ) : patientData ? (
         // Show patient header when patient is loaded
-        //TODO: please convert this to function and create 1 function and then use it. also don't use querySelector until it is not needed handle this in different manner.
         <PatientHeader
           patient={patientData}
-          onSaveConsultation={() => {
-            // This will be handled by the form's submit button
-            const form = document.querySelector('form');
-            if (form) {
-              const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
-              if (submitButton) {
-                submitButton.click();
-              }
+          onSaveConsultation={async () => {
+            // Call the form's submit function via ref
+            if (formSubmitRef.current) {
+              await formSubmitRef.current();
             }
           }}
-          isSaving={false}
+          isSaving={isSaving}
         />
       ) : null}
 
@@ -158,6 +157,8 @@ export default function ConsultationsPage() {
               }}
               onSubmitSuccess={handleFormSubmitSuccess}
               onCancel={handleCancel}
+              formSubmitRef={formSubmitRef}
+              setIsSaving={setIsSaving}
             />
           </Suspense>
         </div>

@@ -44,6 +44,8 @@ interface ConsultationFormProps {
   };
   onSubmitSuccess?: () => void;
   onCancel?: () => void;
+  formSubmitRef?: React.MutableRefObject<(() => Promise<void>) | null>;
+  setIsSaving?: (isSaving: boolean) => void;
 }
 
 // Inner component that has access to PendingDocumentsContext
@@ -54,6 +56,8 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
   // readOnlyFields = {},
   onSubmitSuccess,
   onCancel,
+  formSubmitRef,
+  setIsSaving,
 }) => {
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
@@ -312,6 +316,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
   const handleSubmit = useCallback(
     async (values: ConsultationFormValues, formikHelpers: any) => {
       try {
+        setIsSaving?.(true);
         console.log('=== FORM SUBMIT START ===');
         console.log('Edit mode:', isEditMode);
         console.log('Consultation ID:', initialConsultationId);
@@ -435,6 +440,8 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         console.error('Error response:', error?.response);
         console.error('Error response data:', error?.response?.data);
         console.error('Error message:', error?.response?.data?.message);
+      } finally {
+        setIsSaving?.(false);
       }
     },
     [
@@ -446,6 +453,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
       hasFiles,
       uploadPendingFiles,
       onSubmitSuccess,
+      setIsSaving,
     ]
   );
 
@@ -540,6 +548,11 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         validateOnMount
       >
         {(formik) => {
+          // Set up formSubmitRef to expose submit function to parent
+          if (formSubmitRef) {
+            formSubmitRef.current = formik.submitForm;
+          }
+
           return (
             <Form className="space-y-6">
               {/* Patient and Appointment Selection Section */}

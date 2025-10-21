@@ -93,10 +93,7 @@ export const PrescriptionsSection: React.FC<PrescriptionsSectionProps> = ({ form
       setEditingIndex(null);
     } else {
       // Add new prescription
-      formik.setFieldValue('prescriptions', [
-        ...formik.values.prescriptions,
-        currentPrescription,
-      ]);
+      formik.setFieldValue('prescriptions', [...formik.values.prescriptions, currentPrescription]);
     }
 
     // Reset form
@@ -182,7 +179,12 @@ export const PrescriptionsSection: React.FC<PrescriptionsSectionProps> = ({ form
           <Button size="small" onClick={() => handleEdit(index)} disabled={editingIndex === index}>
             Edit
           </Button>
-          <Button size="small" danger icon={<DeleteOutlined />} onClick={() => handleDelete(index)} />
+          <Button
+            size="small"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDelete(index)}
+          />
         </div>
       ),
     },
