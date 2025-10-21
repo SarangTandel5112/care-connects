@@ -3,8 +3,8 @@
  * Displays patient summary with key metrics and personal information
  */
 
-import React from 'react';
-import { Card, Row, Col, Descriptions, Tag, Statistic, Empty } from 'antd';
+import React, { useMemo } from 'react';
+import { Card, Row, Col, Descriptions, Tag, Statistic, Empty, Timeline, Skeleton } from 'antd';
 import {
   UserOutlined,
   CalendarOutlined,
@@ -12,9 +12,12 @@ import {
   PhoneOutlined,
   EnvironmentOutlined,
   HeartOutlined,
+  ClockCircleOutlined,
+  ScheduleOutlined,
 } from '@ant-design/icons';
 import { Patient } from '@/modules/patient/types/patient.types';
 import { formatDate, calculateAge } from '../../utils/avatarUtils';
+import { usePatientStatistics } from '../../hooks/usePatients';
 
 interface OverviewTabProps {
   patient: Patient;
@@ -23,44 +26,180 @@ interface OverviewTabProps {
 export const OverviewTab: React.FC<OverviewTabProps> = ({ patient }) => {
   const age = patient.birthDate ? calculateAge(patient.birthDate) : null;
 
-  // Mock data for summary cards (will be replaced with real data from backend)
-  const totalConsultations = patient.consultations?.length || 0;
-  const nextAppointment = null; // TODO: Fetch from appointments
+  // Fetch patient statistics
+  const { data: statistics, isLoading: isLoadingStats } = usePatientStatistics(patient.id);
+
+  // Get recent activity from consultations
+  const recentActivity = useMemo(() => {
+    const consultations = patient.consultations || [];
+    return consultations
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 5)
+      .map((consultation) => ({
+        id: consultation.id,
+        date: consultation.date,
+        type: 'consultation',
+        description: `Consultation on ${formatDate(consultation.date)}`,
+        status: consultation.status,
+      }));
+  }, [patient.consultations]);
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards Row */}
-      <Row gutter={[16, 16]}>
-        {/* Total Consultations */}
-        <Col xs={24} sm={12}>
-          <Card className="shadow-sm hover:shadow-md transition-shadow">
-            <Statistic
-              title="Total Consultations"
-              value={totalConsultations}
-              prefix={<MedicineBoxOutlined className="text-blue-600" />}
-              valueStyle={{ color: '#1890ff' }}
-            />
-          </Card>
-        </Col>
+      {/* First Row - 3 Cards: Consultations and Billing */}
+      {isLoadingStats ? (
+        <>
+          <Row gutter={[24, 24]}>
+            {[1, 2, 3].map((i) => (
+              <Col xs={24} sm={12} lg={8} key={i}>
+                <Card className="shadow-sm h-30 flex items-center">
+                  <Skeleton active paragraph={{ rows: 1 }} />
+                </Card>
+              </Col>
+            ))}
+          </Row>
+          <Row gutter={[24, 24]}>
+            {[1, 2].map((i) => (
+              <Col xs={24} sm={12} lg={12} key={i}>
+                <Card className="shadow-sm h-25 flex items-center">
+                  <Skeleton active paragraph={{ rows: 1 }} />
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        </>
+      ) : (
+        <>
+          <Row gutter={[24, 24]}>
+            {/* Total Consultations */}
+            <Col xs={24} sm={12} lg={8}>
+              <Card
+                className="shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-blue-500 h-30 flex items-center"
+                bodyStyle={{ width: '100%', padding: 18 }}
+              >
+                <Statistic
+                  title="Total Consultations"
+                  value={statistics?.totalConsultations || 0}
+                  prefix={<MedicineBoxOutlined className="text-blue-600" />}
+                  valueStyle={{ color: '#1890ff', fontSize: 28 }}
+                />
+              </Card>
+            </Col>
 
-        {/* Next Appointment */}
-        <Col xs={24} sm={12}>
-          <Card className="shadow-sm hover:shadow-md transition-shadow">
-            <div>
-              <div className="text-gray-500 text-sm mb-2">Next Appointment</div>
-              {nextAppointment ? (
-                <div className="text-lg font-semibold text-purple-600">
-                  <CalendarOutlined className="mr-2" />
-                  {/* {formatDate(nextAppointment)} */}
-                  15 Jan 2025
+            {/* Pending Payments */}
+            <Col xs={24} sm={12} lg={8}>
+              <Card
+                className="shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-red-500 h-30 flex items-center"
+                bodyStyle={{ width: '100%', padding: 18 }}
+              >
+                <Statistic
+                  title="Pending Amount"
+                  value={statistics?.totalPending || 0}
+                  valueStyle={{ color: '#cf1322', fontSize: 28 }}
+                  precision={2}
+                  prefix="₹"
+                />
+              </Card>
+            </Col>
+
+            {/* Total Amount */}
+            <Col xs={24} sm={12} lg={8}>
+              <Card
+                className="shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-green-500 h-30 flex items-center"
+                bodyStyle={{ width: '100%', padding: 18 }}
+              >
+                <Statistic
+                  title="Total Billed"
+                  value={statistics?.totalAmount || 0}
+                  valueStyle={{ color: '#52c41a', fontSize: 28 }}
+                  precision={2}
+                  prefix="₹"
+                />
+              </Card>
+            </Col>
+          </Row>
+
+          {/* Second Row - 2 Cards: Appointments */}
+          <Row gutter={[24, 24]}>
+            {/* Next Appointment */}
+            <Col xs={24} sm={12} lg={12}>
+              <Card
+                className="shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-purple-500 h-25 flex items-center"
+                bodyStyle={{ width: '100%', padding: 16 }}
+              >
+                <Statistic
+                  title="Next Appointment"
+                  value={
+                    statistics?.nextAppointmentDate
+                      ? formatDate(statistics.nextAppointmentDate)
+                      : 'No upcoming appointments'
+                  }
+                  prefix={<ScheduleOutlined className="text-purple-600" />}
+                  valueStyle={{
+                    color: '#722ed1',
+                    fontSize: statistics?.nextAppointmentDate ? 18 : 16,
+                  }}
+                />
+              </Card>
+            </Col>
+
+            {/* Last Visit */}
+            <Col xs={24} sm={12} lg={12}>
+              <Card
+                className="shadow-sm hover:shadow-md transition-shadow border-l-4 border-l-orange-500 h-25 flex items-center"
+                bodyStyle={{ width: '100%', padding: 16 }}
+              >
+                <Statistic
+                  title="Last Visit"
+                  value={
+                    statistics?.lastVisitDate
+                      ? formatDate(statistics.lastVisitDate)
+                      : 'No visits yet'
+                  }
+                  prefix={<CalendarOutlined className="text-orange-600" />}
+                  valueStyle={{ color: '#fa8c16', fontSize: statistics?.lastVisitDate ? 18 : 16 }}
+                />
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {/* Recent Activity Timeline */}
+      <Card
+        title={
+          <span>
+            <ClockCircleOutlined className="mr-2" />
+            Recent Activity
+          </span>
+        }
+        className="shadow-sm"
+      >
+        {recentActivity.length > 0 ? (
+          <Timeline
+            items={recentActivity.map((activity) => ({
+              color: 'blue',
+              children: (
+                <div key={activity.id}>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <div className="font-medium text-gray-900">{activity.description}</div>
+                      <div className="text-sm text-gray-600">Status: {activity.status}</div>
+                    </div>
+                    <div className="text-xs text-gray-500">{formatDate(activity.date)}</div>
+                  </div>
                 </div>
-              ) : (
-                <div className="text-gray-400 text-sm">No upcoming appointments</div>
-              )}
-            </div>
-          </Card>
-        </Col>
-      </Row>
+              ),
+            }))}
+          />
+        ) : (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="No recent activity"
+            className="py-4"
+          />
+        )}
+      </Card>
 
       {/* Main Content Row */}
       <Row gutter={[16, 16]}>
@@ -139,9 +278,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ patient }) => {
                   {patient.location}
                 </Descriptions.Item>
               )}
-              {patient.city && (
-                <Descriptions.Item label="City">{patient.city}</Descriptions.Item>
-              )}
+              {patient.city && <Descriptions.Item label="City">{patient.city}</Descriptions.Item>}
               {patient.state && (
                 <Descriptions.Item label="State">{patient.state}</Descriptions.Item>
               )}

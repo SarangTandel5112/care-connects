@@ -14,6 +14,7 @@ import { DocumentList } from '@/modules/documents/components/DocumentList';
 import {
   useConsultationDocuments,
 } from '@/modules/documents/hooks/useDocuments';
+import { useDeleteConsultationDocument } from '../hooks/useConsultations';
 import {
   DocumentType,
   DOCUMENT_TYPE_LABELS,
@@ -51,6 +52,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
 
   // Fetch existing documents if consultationId is provided
   const { data: existingDocuments = [], isLoading, refetch } = useConsultationDocuments(consultationId);
+  const deleteConsultationDocument = useDeleteConsultationDocument();
 
   // Category options based on selected document type
   const categoryOptions = React.useMemo(
@@ -122,6 +124,30 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
   const handleDocumentDeleted = useCallback(() => {
     refetch();
   }, [refetch]);
+
+  // Handle delete consultation document
+  const handleDeleteDocument = useCallback(async (documentId: string) => {
+    console.log('=== DELETE DOCUMENT CALLED ===');
+    console.log('consultationId:', consultationId);
+    console.log('documentId:', documentId);
+
+    if (!consultationId) {
+      console.error('No consultationId - cannot delete document');
+      return;
+    }
+
+    try {
+      console.log('Calling deleteConsultationDocument.mutateAsync...');
+      await deleteConsultationDocument.mutateAsync({
+        consultationId,
+        documentId,
+      });
+      console.log('Document deleted successfully, refetching...');
+      refetch();
+    } catch (error) {
+      console.error('Error deleting document:', error);
+    }
+  }, [consultationId, deleteConsultationDocument, refetch]);
 
   // Cleanup preview URLs on unmount
   React.useEffect(() => {
@@ -291,29 +317,168 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({
           items={[
             {
               key: 'list',
-              label: `Documents (${existingDocuments.length})`,
+              label: `Existing Documents (${existingDocuments.length})`,
               children: (
                 <DocumentList
                   documents={existingDocuments}
                   loading={isLoading}
                   onDocumentDeleted={handleDocumentDeleted}
+                  onDelete={handleDeleteDocument}
                   showFilters={true}
                   showActions={true}
                 />
               ),
             },
+            {
+              key: 'upload',
+              label: `Upload New Documents`,
+              children: (
+                <div className="space-y-4">
+                  <Alert
+                    message="Document Upload"
+                    description="Select documents to upload. They will be saved when you update the consultation."
+                    type="info"
+                    showIcon
+                  />
+
+                  <Card title="Document Information" size="small">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Document Type *</label>
+                        <Select
+                          value={globalDocumentType}
+                          onChange={setGlobalDocumentType}
+                          className="w-full"
+                        >
+                          {Object.entries(DOCUMENT_TYPE_LABELS).map(([value, label]) => (
+                            <Select.Option key={value} value={value}>
+                              {label}
+                            </Select.Option>
+                          ))}
+                        </Select>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Category</label>
+                        <Select
+                          value={globalCategory}
+                          onChange={setGlobalCategory}
+                          className="w-full"
+                          placeholder="Select category"
+                          allowClear
+                        >
+                          {categoryOptions.map((category) => (
+                            <Select.Option key={category} value={category}>
+                              {category}
+                            </Select.Option>
+                          ))}
+                        </Select>
+                      </div>
+
+                      <div className="col-span-2">
+                        <label className="block text-sm font-medium mb-1">Description</label>
+                        <TextArea
+                          value={globalDescription}
+                          onChange={(e) => setGlobalDescription(e.target.value)}
+                          placeholder="Enter document description (optional)"
+                          rows={2}
+                        />
+                      </div>
+
+                      <div className="col-span-2">
+                        <Checkbox
+                          checked={globalIsSensitive}
+                          onChange={(e) => setGlobalIsSensitive(e.target.checked)}
+                        >
+                          Mark as sensitive document
+                        </Checkbox>
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* File Upload Dragger */}
+                  <Dragger
+                    multiple
+                    maxCount={MAX_FILES_PER_UPLOAD}
+                    beforeUpload={handleFileChange}
+                    fileList={[]}
+                    disabled={pendingFiles.length >= MAX_FILES_PER_UPLOAD}
+                    accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv"
+                  >
+                    <p className="ant-upload-drag-icon">
+                      <InboxOutlined />
+                    </p>
+                    <p className="ant-upload-text">Click or drag files to this area to upload</p>
+                    <p className="ant-upload-hint">
+                      Support for PDF, images, and documents. Maximum {MAX_FILES_PER_UPLOAD} files, 10MB each.
+                    </p>
+                  </Dragger>
+
+                  {/* Pending Files List */}
+                  {pendingFiles.length > 0 && (
+                    <Card title={`Selected Files (${pendingFiles.length}/${MAX_FILES_PER_UPLOAD})`} size="small">
+                      <div className="space-y-2">
+                        {pendingFiles.map((fileData) => (
+                          <div
+                            key={fileData.uid}
+                            className="flex items-center justify-between p-3 border border-gray-200 rounded hover:bg-gray-50"
+                          >
+                            <div className="flex items-center space-x-3 flex-1">
+                              <div className="text-2xl">{getFileIcon(fileData.file.type)}</div>
+                              <div className="flex-1">
+                                <div className="font-medium">{fileData.file.name}</div>
+                                <div className="text-sm text-gray-500">
+                                  {formatFileSize(fileData.file.size)} • {DOCUMENT_TYPE_LABELS[fileData.documentType]}
+                                  {fileData.documentCategory && ` • ${fileData.documentCategory}`}
+                                </div>
+                              </div>
+                            </div>
+
+                            <Space>
+                              {fileData.isSensitive && (
+                                <Tag color="orange">Sensitive</Tag>
+                              )}
+                              {fileData.previewUrl && (
+                                <Button
+                                  type="text"
+                                  icon={<EyeOutlined />}
+                                  onClick={() => window.open(fileData.previewUrl, '_blank')}
+                                />
+                              )}
+                              <Button
+                                type="text"
+                                danger
+                                icon={<DeleteOutlined />}
+                                onClick={() => handleRemoveFile(fileData.uid)}
+                              />
+                            </Space>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+
+                  {/* Info Alert */}
+                  <Alert
+                    message="Document Upload Guidelines"
+                    description={
+                      <ul className="list-disc list-inside space-y-1 text-sm">
+                        <li>Maximum file size: 10MB per file</li>
+                        <li>Supported formats: PDF, Images (JPG, PNG, GIF, WEBP), Documents (DOC, DOCX, XLS, XLSX), Text files</li>
+                        <li>Selected files will be uploaded when you update the consultation</li>
+                        <li>Documents are stored securely in encrypted S3 storage</li>
+                      </ul>
+                    }
+                    type="info"
+                    showIcon
+                    closable
+                  />
+                </div>
+              ),
+            },
           ]}
         />
       </Card>
-
-      {/* Info Alert */}
-      <Alert
-        message="Document Management"
-        description="To upload new documents to this consultation, use the patient's document management section in the patient profile."
-        type="info"
-        showIcon
-        closable
-      />
     </div>
   );
 };

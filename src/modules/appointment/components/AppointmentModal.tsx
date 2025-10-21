@@ -436,7 +436,7 @@ const AppointmentModalComponent: React.FC<AppointmentModalProps> = ({
                     <Input
                       value={
                         selectedDoctor
-                          ? `${selectedDoctor.firstName} ${selectedDoctor.lastName}`
+                          ? selectedDoctor.fullName
                           : doctorSearch
                       }
                       onChange={(e) => {
@@ -472,7 +472,7 @@ const AppointmentModalComponent: React.FC<AppointmentModalProps> = ({
                                 <div className="flex justify-between items-center">
                                   <div>
                                     <p className="text-sm font-medium text-gray-900">
-                                      Dr. {doctor.firstName} {doctor.lastName}
+                                      Dr. {doctor.fullName}
                                     </p>
                                     <p className="text-xs text-gray-500">{doctor.email}</p>
                                   </div>

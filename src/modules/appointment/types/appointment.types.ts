@@ -30,19 +30,16 @@ export interface Patient {
 
 export interface Doctor {
   id: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
-  specialization?: string;
+  phoneNumber?: string | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+  deletedAt?: Date | null;
 }
 
-// API Response type for doctors (what the backend actually returns)
-export interface DoctorApiResponse {
-  id: string;
-  email: string;
-  fullName: string;
-  phoneNumber: string | null;
-}
+// API Response type for doctors (kept for backwards compatibility)
+export type DoctorApiResponse = Doctor;
 
 // API Response type for appointments (what the backend actually returns)
 export interface AppointmentApiResponse {

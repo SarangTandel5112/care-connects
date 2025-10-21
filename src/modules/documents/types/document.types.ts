@@ -56,7 +56,7 @@ export interface Document {
 
   // S3 Storage Information
   s3Key: string;
-  s3Bucket: string;
+  s3Bucket?: string;
   s3Url?: string; // Pre-signed URL or CloudFront URL
 
   // Document Metadata

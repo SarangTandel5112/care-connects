@@ -12,13 +12,20 @@ import {
   EditOutlined,
   CalendarOutlined,
   ArrowLeftOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
 import { Patient } from '@/modules/patient/types/patient.types';
-import { getInitials, getAvatarColor, calculateAge, getRelativeTime } from '../../utils/avatarUtils';
+import {
+  getInitials,
+  getAvatarColor,
+  calculateAge,
+  getRelativeTime,
+} from '../../utils/avatarUtils';
 
 interface PatientHeaderProps {
   patient: Patient;
   onEditClick?: () => void;
+  onDeleteClick?: () => void;
   onBackClick?: () => void;
   onStartConsultation?: () => void;
   onBookAppointment?: () => void;
@@ -27,6 +34,7 @@ interface PatientHeaderProps {
 export const PatientHeader: React.FC<PatientHeaderProps> = ({
   patient,
   onEditClick,
+  onDeleteClick,
   onBackClick,
   onStartConsultation,
   onBookAppointment,
@@ -40,7 +48,7 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
   const lastVisit = lastConsultation ? getRelativeTime(lastConsultation) : 'No consultations yet';
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 h-full">
       {/* Back Button */}
       {onBackClick && (
         <div className="border-b border-gray-200 px-4 py-3">
@@ -117,6 +125,16 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
           >
             Edit Patient
           </Button>
+          <Button
+            danger
+            icon={<DeleteOutlined />}
+            block
+            size="middle"
+            className="shadow-sm font-medium h-9"
+            onClick={onDeleteClick}
+          >
+            Delete Patient
+          </Button>
         </div>
 
         {/* Divider */}
@@ -139,35 +157,19 @@ export const PatientHeader: React.FC<PatientHeaderProps> = ({
               <span className="text-sm">{patient.location}</span>
             </div>
           )}
+          {(patient.city || patient.state || patient.country) && (
+            <div className="flex items-start text-gray-700">
+              <EnvironmentOutlined className="mr-3 mt-1 text-orange-600 text-base flex-shrink-0" />
+              <span className="text-sm">
+                {[patient.city, patient.state, patient.country].filter(Boolean).join(', ')}
+              </span>
+            </div>
+          )}
           <div className="flex items-center text-gray-700">
             <CalendarOutlined className="mr-3 text-purple-600 text-base" />
             <span className="text-sm">{lastVisit}</span>
           </div>
         </div>
-
-        {/* Additional Info */}
-        {(patient.patientGroup || patient.maritalStatus) && (
-          <>
-            <div className="border-t border-gray-200 my-4"></div>
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                Additional Info
-              </h3>
-              {patient.patientGroup && (
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Group:</span>
-                  <Tag color="green">{patient.patientGroup}</Tag>
-                </div>
-              )}
-              {patient.maritalStatus && (
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Status:</span>
-                  <Tag color="orange">{patient.maritalStatus}</Tag>
-                </div>
-              )}
-            </div>
-          </>
-        )}
 
         {/* Medical Conditions Alert */}
         {patient.medicalConditions && patient.medicalConditions.length > 0 && (

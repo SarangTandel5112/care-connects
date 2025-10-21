@@ -185,6 +185,7 @@ export interface Billing {
   totalAmount?: number; // Auto-calculated
   pendingAmount?: number; // Auto-calculated: totalAmount - sum of payments
   paymentStatus?: PaymentStatus; // Current payment status
+  payments?: Payment[]; // Associated payments
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -251,9 +252,12 @@ export interface CreatePayment {
  */
 export interface Doctor {
   id: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
+  phoneNumber?: string | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+  deletedAt?: Date | null;
 }
 
 /**
@@ -296,7 +300,7 @@ export interface Consultation {
   procedures?: Procedure[];
   prescriptions?: Prescription[];
   billing?: Billing;
-  payments?: Payment[];
+  documents?: ConsultationDocument[];
 
   // Timestamps
   createdAt: Date;
@@ -326,10 +330,71 @@ export interface CreateConsultation {
 
 /**
  * Update Consultation DTO
- * Extends CreateConsultation with id
+ * Same as CreateConsultation - id is passed in URL, not in data
  */
-export interface UpdateConsultation extends CreateConsultation {
+export type UpdateConsultation = CreateConsultation;
+
+// ==================== CONSULTATION DOCUMENTS ====================
+
+/**
+ * Document Type Enum - matches backend
+ */
+export enum DocumentType {
+  GENERAL = 'GENERAL',
+  MEDICAL_RECORD = 'MEDICAL_RECORD',
+  LAB_REPORT = 'LAB_REPORT',
+  IMAGING = 'IMAGING',
+  PRESCRIPTION = 'PRESCRIPTION',
+  INSURANCE = 'INSURANCE',
+  IDENTIFICATION = 'IDENTIFICATION',
+}
+
+/**
+ * Consultation Document
+ */
+export interface ConsultationDocument {
   id: string;
+  consultationId: string;
+  fileName: string;
+  originalFileName: string;
+  fileType: string;
+  fileSize: number;
+  s3Key: string;
+  s3Url?: string;
+  documentCategory?: string;
+  documentType: DocumentType;
+  description?: string;
+  isSensitive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt?: Date;
+}
+
+/**
+ * Create Consultation Document DTO
+ */
+export interface CreateConsultationDocument {
+  consultationId: string;
+  fileName: string;
+  originalFileName: string;
+  fileType: string;
+  fileSize: number;
+  s3Key: string;
+  s3Url?: string;
+  documentCategory?: string;
+  documentType: DocumentType;
+  description?: string;
+  isSensitive?: boolean;
+}
+
+/**
+ * Update Consultation Document DTO
+ */
+export interface UpdateConsultationDocument {
+  documentCategory?: string;
+  documentType?: DocumentType;
+  description?: string;
+  isSensitive?: boolean;
 }
 
 // ==================== UI/FORM HELPERS ====================
@@ -337,6 +402,7 @@ export interface UpdateConsultation extends CreateConsultation {
 /**
  * Consultation Form Values
  * Used for Formik form state
+ * Supports both create and edit modes by including optional IDs
  */
 export interface ConsultationFormValues {
   // Patient & Appointment
@@ -351,14 +417,14 @@ export interface ConsultationFormValues {
   consultationFiles: string[];
   scheduleNextAppointment?: string;
 
-  // Nested Arrays
-  clinicalExaminations: CreateClinicalExamination[];
-  procedures: CreateProcedure[];
-  prescriptions: CreatePrescription[];
+  // Nested Arrays - Use full types to support edit mode with IDs
+  clinicalExaminations: ClinicalExamination[];
+  procedures: Procedure[];
+  prescriptions: Prescription[];
 
-  // Billing & Payment
-  billing: CreateBilling;
-  payments: CreatePayment[];
+  // Billing & Payment - Use full types to support edit mode with IDs
+  billing: Billing;
+  payments: Payment[];
 }
 
 /**

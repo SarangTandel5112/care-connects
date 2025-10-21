@@ -48,8 +48,8 @@ export const ProceduresSection: React.FC<ProceduresSectionProps> = ({ formik }) 
 
   // Calculate subtotal for a procedure
   const calculateSubtotal = (procedure: CreateProcedure): number => {
-    const baseAmount = (procedure.unitCost || 0) * (procedure.quantity || 1);
-    return Math.max(0, baseAmount - (procedure.discount || 0));
+    const baseAmount = Number(procedure.unitCost || 0) * Number(procedure.quantity || 1);
+    return Math.max(0, baseAmount - Number(procedure.discount || 0));
   };
 
   // Handle template selection
@@ -138,7 +138,7 @@ export const ProceduresSection: React.FC<ProceduresSectionProps> = ({ formik }) 
       key: 'unitCost',
       width: '12%',
       align: 'right' as const,
-      render: (cost: number) => `₹${cost.toFixed(2)}`,
+      render: (cost: number) => `₹${Number(cost).toFixed(2)}`,
     },
     {
       title: 'Discount',
@@ -146,7 +146,7 @@ export const ProceduresSection: React.FC<ProceduresSectionProps> = ({ formik }) 
       key: 'discount',
       width: '12%',
       align: 'right' as const,
-      render: (discount: number) => `₹${discount.toFixed(2)}`,
+      render: (discount: number) => `₹${Number(discount).toFixed(2)}`,
     },
     {
       title: 'Subtotal',

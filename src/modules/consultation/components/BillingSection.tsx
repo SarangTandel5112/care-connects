@@ -11,7 +11,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Field, FieldProps, FormikProps, FieldArray } from 'formik';
-import { InputNumber, Switch, Card, Divider, Button, Select, Input } from 'antd';
+import { InputNumber, Switch, Card, Divider, Button, Select, Input, Modal } from 'antd';
 import {
   DollarOutlined,
   PercentageOutlined,
@@ -19,6 +19,7 @@ import {
   PlusOutlined,
   DeleteOutlined,
   EditOutlined,
+  ExclamationCircleOutlined,
 } from '@ant-design/icons';
 import { ConsultationFormValues, PaymentMethod, PaymentStatus } from '../types/consultation.types';
 
@@ -32,8 +33,8 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
   // Calculate procedure amount from procedures
   const procedureAmount = useMemo(() => {
     return formik.values.procedures.reduce((total, procedure) => {
-      const baseAmount = (procedure.unitCost || 0) * (procedure.quantity || 1);
-      const subtotal = Math.max(0, baseAmount - (procedure.discount || 0));
+      const baseAmount = Number(procedure.unitCost || 0) * Number(procedure.quantity || 1);
+      const subtotal = Math.max(0, baseAmount - Number(procedure.discount || 0));
       return total + subtotal;
     }, 0);
   }, [formik.values.procedures]);
@@ -42,8 +43,8 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
   const subTotal = useMemo(() => {
     return (
       procedureAmount +
-      (formik.values.billing.consultationFee || 0) +
-      (formik.values.billing.otherAmount || 0)
+      Number(formik.values.billing.consultationFee || 0) +
+      Number(formik.values.billing.otherAmount || 0)
     );
   }, [procedureAmount, formik.values.billing.consultationFee, formik.values.billing.otherAmount]);
 
@@ -54,13 +55,13 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
 
   // Calculate total amount (subTotal + tax - discount)
   const totalAmount = useMemo(() => {
-    return Math.max(0, subTotal + tax - (formik.values.billing.discount || 0));
+    return Math.max(0, subTotal + tax - Number(formik.values.billing.discount || 0));
   }, [subTotal, tax, formik.values.billing.discount]);
 
   // Calculate total paid from payments
   const totalPaid = useMemo(() => {
     return formik.values.payments.reduce((total, payment) => {
-      return total + (payment.amountPaid || 0);
+      return total + Number(payment.amountPaid || 0);
     }, 0);
   }, [formik.values.payments]);
 
@@ -245,23 +246,18 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                               <label className="block text-xs font-medium text-gray-700 mb-1">
                                 Amount <span className="text-red-500">*</span>
                               </label>
-                              <Field name={`payments.${editingPaymentIndex}.amountPaid`}>
-                                {({ field }: FieldProps) => (
-                                  <InputNumber
-                                    {...field}
-                                    value={field.value || 0}
-                                    onChange={(value) =>
-                                      formik.setFieldValue(`payments.${editingPaymentIndex}.amountPaid`, value || 0)
-                                    }
-                                    min={0}
-                                    max={pendingAmount + (formik.values.payments[editingPaymentIndex]?.amountPaid || 0)}
-                                    precision={2}
-                                    className="w-full"
-                                    prefix="₹"
-                                    size="middle"
-                                  />
-                                )}
-                              </Field>
+                              <InputNumber
+                                value={formik.values.payments[editingPaymentIndex]?.amountPaid || 0}
+                                onChange={(value) =>
+                                  formik.setFieldValue(`payments.${editingPaymentIndex}.amountPaid`, value || 0)
+                                }
+                                min={0}
+                                max={pendingAmount + Number(formik.values.payments[editingPaymentIndex]?.amountPaid || 0)}
+                                precision={2}
+                                className="w-full"
+                                prefix="₹"
+                                size="middle"
+                              />
                             </div>
 
                             {/* Mode of Payment */}
@@ -269,23 +265,18 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                               <label className="block text-xs font-medium text-gray-700 mb-1">
                                 Method <span className="text-red-500">*</span>
                               </label>
-                              <Field name={`payments.${editingPaymentIndex}.modeOfPayment`}>
-                                {({ field }: FieldProps) => (
-                                  <Select
-                                    {...field}
-                                    value={field.value || PaymentMethod.CASH}
-                                    onChange={(value) =>
-                                      formik.setFieldValue(`payments.${editingPaymentIndex}.modeOfPayment`, value)
-                                    }
-                                    className="w-full"
-                                    size="middle"
-                                    options={Object.values(PaymentMethod).map((method) => ({
-                                      label: method,
-                                      value: method,
-                                    }))}
-                                  />
-                                )}
-                              </Field>
+                              <Select
+                                value={formik.values.payments[editingPaymentIndex]?.modeOfPayment || PaymentMethod.CASH}
+                                onChange={(value) =>
+                                  formik.setFieldValue(`payments.${editingPaymentIndex}.modeOfPayment`, value)
+                                }
+                                className="w-full"
+                                size="middle"
+                                options={Object.values(PaymentMethod).map((method) => ({
+                                  label: method,
+                                  value: method,
+                                }))}
+                              />
                             </div>
 
                             {/* Payment Reference */}
@@ -293,22 +284,17 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                               <label className="block text-xs font-medium text-gray-700 mb-1">
                                 Reference
                               </label>
-                              <Field name={`payments.${editingPaymentIndex}.paymentReference`}>
-                                {({ field }: FieldProps) => (
-                                  <Input
-                                    {...field}
-                                    value={field.value || ''}
-                                    onChange={(e) =>
-                                      formik.setFieldValue(
-                                        `payments.${editingPaymentIndex}.paymentReference`,
-                                        e.target.value
-                                      )
-                                    }
-                                    placeholder="Ref #"
-                                    size="middle"
-                                  />
-                                )}
-                              </Field>
+                              <Input
+                                value={formik.values.payments[editingPaymentIndex]?.paymentReference || ''}
+                                onChange={(e) =>
+                                  formik.setFieldValue(
+                                    `payments.${editingPaymentIndex}.paymentReference`,
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="Ref #"
+                                size="middle"
+                              />
                             </div>
                           </div>
                         </div>
@@ -341,7 +327,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                               <tr key={index} className="hover:bg-gray-50">
                                 <td className="px-3 py-2 text-gray-900">{index + 1}</td>
                                 <td className="px-3 py-2 font-semibold text-gray-900">
-                                  ₹{(payment.amountPaid || 0).toFixed(2)}
+                                  ₹{Number(payment.amountPaid || 0).toFixed(2)}
                                 </td>
                                 <td className="px-3 py-2 text-gray-700">{payment.modeOfPayment}</td>
                                 <td className="px-3 py-2 text-gray-600 text-xs">
@@ -362,10 +348,28 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
                                       danger
                                       icon={<DeleteOutlined />}
                                       onClick={() => {
-                                        if (window.confirm('Are you sure you want to delete this payment record?')) {
-                                          const newPayments = formik.values.payments.filter((_, i) => i !== index);
-                                          formik.setFieldValue('payments', newPayments);
-                                        }
+                                        console.log('=== DELETE PAYMENT CLICKED ===');
+                                        console.log('Payment index:', index);
+                                        console.log('Payment amount:', payment.amountPaid);
+
+                                        Modal.confirm({
+                                          title: 'Delete Payment Record',
+                                          icon: <ExclamationCircleOutlined />,
+                                          content: `Are you sure you want to delete payment #${index + 1} of ₹${Number(payment.amountPaid || 0).toFixed(2)}? This action cannot be undone.`,
+                                          okText: 'Delete',
+                                          okType: 'danger',
+                                          cancelText: 'Cancel',
+                                          onOk() {
+                                            console.log('Modal confirmed - deleting payment');
+                                            const newPayments = formik.values.payments.filter((_, i) => i !== index);
+                                            console.log('New payments array:', newPayments);
+                                            formik.setFieldValue('payments', newPayments);
+                                            console.log('Payment deleted successfully');
+                                          },
+                                          onCancel() {
+                                            console.log('Modal cancelled');
+                                          },
+                                        });
                                       }}
                                     />
                                   </div>
@@ -417,7 +421,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
               <div className="flex justify-between items-center">
                 <span className="text-gray-700">Consultation Fee:</span>
                 <span className="font-semibold text-gray-900">
-                  ₹{(formik.values.billing.consultationFee || 0).toFixed(2)}
+                  ₹{Number(formik.values.billing.consultationFee || 0).toFixed(2)}
                 </span>
               </div>
 
@@ -425,7 +429,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
               <div className="flex justify-between items-center">
                 <span className="text-gray-700">Other Charges:</span>
                 <span className="font-semibold text-gray-900">
-                  ₹{(formik.values.billing.otherAmount || 0).toFixed(2)}
+                  ₹{Number(formik.values.billing.otherAmount || 0).toFixed(2)}
                 </span>
               </div>
 
@@ -449,11 +453,11 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
               )}
 
               {/* Discount (if applicable) */}
-              {(formik.values.billing.discount || 0) > 0 && (
+              {Number(formik.values.billing.discount || 0) > 0 && (
                 <div className="flex justify-between items-center text-red-600">
                   <span>Discount:</span>
                   <span className="font-semibold">
-                    -₹{(formik.values.billing.discount || 0).toFixed(2)}
+                    -₹{Number(formik.values.billing.discount || 0).toFixed(2)}
                   </span>
                 </div>
               )}
@@ -511,11 +515,11 @@ export const BillingSection: React.FC<BillingSectionProps> = ({ formik }) => {
               </p>
               <p className="text-xs text-blue-700 mt-1">
                 = ({procedureAmount.toFixed(2)} +{' '}
-                {(formik.values.billing.consultationFee || 0).toFixed(2)} +{' '}
-                {(formik.values.billing.otherAmount || 0).toFixed(2)})
+                {Number(formik.values.billing.consultationFee || 0).toFixed(2)} +{' '}
+                {Number(formik.values.billing.otherAmount || 0).toFixed(2)})
                 {formik.values.billing.applyGst && ` + ${tax.toFixed(2)}`}
-                {(formik.values.billing.discount || 0) > 0 &&
-                  ` - ${(formik.values.billing.discount || 0).toFixed(2)}`}
+                {Number(formik.values.billing.discount || 0) > 0 &&
+                  ` - ${Number(formik.values.billing.discount || 0).toFixed(2)}`}
               </p>
             </div>
           </Card>

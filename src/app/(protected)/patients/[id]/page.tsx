@@ -11,10 +11,15 @@
 
 import React, { useState, useCallback, lazy, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Tabs, Spin, Alert, Button } from 'antd';
-import { usePatient, useUpdatePatient } from '@/modules/patient/hooks/usePatients';
+import { Tabs, Spin, Alert, Button, Modal } from 'antd';
+import {
+  usePatient,
+  useUpdatePatient,
+  useDeletePatient,
+} from '@/modules/patient/hooks/usePatients';
 import { PatientHeader } from '@/modules/patient/components/PatientDetails/PatientHeader';
 import { OverviewTab } from '@/modules/patient/components/PatientDetails/OverviewTab';
+import { BasicDetailsTab } from '@/modules/patient/components/PatientDetails/BasicDetailsTab';
 import { ConsultationsTab } from '@/modules/patient/components/PatientDetails/ConsultationsTab';
 import { BillingTab } from '@/modules/patient/components/PatientDetails/BillingTab';
 import { ReportsTab } from '@/modules/patient/components/PatientDetails/ReportsTab';
@@ -58,6 +63,9 @@ export default function PatientDetailsPage() {
   // Update patient mutation
   const updatePatient = useUpdatePatient();
 
+  // Delete patient mutation
+  const deletePatient = useDeletePatient();
+
   // Appointment mutations
   const createAppointment = useCreateAppointment();
   const updateAppointmentMutation = useUpdateAppointment();
@@ -75,6 +83,25 @@ export default function PatientDetailsPage() {
       patient: patient,
     });
   }, [patient]);
+
+  // Handle delete patient
+  const handleDeleteClick = useCallback(() => {
+    Modal.confirm({
+      title: 'Delete Patient',
+      content: `Are you sure you want to delete ${patient?.firstName} ${patient?.lastName}? This action cannot be undone and will delete all associated consultations, appointments, and records.`,
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        try {
+          await deletePatient.mutateAsync(patientId);
+          router.push('/patients');
+        } catch (error) {
+          console.error('Failed to delete patient:', error);
+        }
+      },
+    });
+  }, [patient, patientId, deletePatient, router]);
 
   const handleModalClose = useCallback(() => {
     setModalState({
@@ -176,6 +203,11 @@ export default function PatientDetailsPage() {
       children: <OverviewTab patient={patient} />,
     },
     {
+      key: 'basic-details',
+      label: 'Basic Details',
+      children: <BasicDetailsTab patient={patient} />,
+    },
+    {
       key: 'consultations',
       label: 'Consultations',
       children: <ConsultationsTab patientId={patientId} />,
@@ -199,6 +231,7 @@ export default function PatientDetailsPage() {
         <PatientHeader
           patient={patient}
           onEditClick={handleEditClick}
+          onDeleteClick={handleDeleteClick}
           onBackClick={handleBack}
           onStartConsultation={handleStartConsultation}
           onBookAppointment={handleBookAppointment}

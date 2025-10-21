@@ -9,10 +9,11 @@ import {
   DownloadOutlined,
   DeleteOutlined,
   LockOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Document, DocumentType, DOCUMENT_TYPE_LABELS } from '../types/document.types';
-import { useDeleteDocument, useDownloadDocument } from '../hooks/useDocuments';
+import { useDeleteDocument } from '../hooks/useDocuments';
 import { formatFileSize, getFileIcon } from '@/utils/s3Upload';
 import { format } from 'date-fns';
 
@@ -24,6 +25,8 @@ interface DocumentListProps {
   onDocumentDeleted?: () => void;
   showFilters?: boolean;
   showActions?: boolean;
+  showViewOnly?: boolean; // Only show view button, hide delete and download
+  onDelete?: (documentId: string) => Promise<void>; // Custom delete handler
 }
 
 export const DocumentList: React.FC<DocumentListProps> = ({
@@ -32,13 +35,14 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   onDocumentDeleted,
   showFilters = true,
   showActions = true,
+  showViewOnly = false,
+  onDelete,
 }) => {
   const [searchText, setSearchText] = useState<string>('');
   const [selectedType, setSelectedType] = useState<DocumentType | undefined>(undefined);
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>(undefined);
 
   const deleteDocument = useDeleteDocument();
-  const downloadDocument = useDownloadDocument();
 
   // Filter documents
   const filteredDocuments = useMemo(() => {
@@ -87,15 +91,38 @@ export const DocumentList: React.FC<DocumentListProps> = ({
       okText: 'Delete',
       okType: 'danger',
       onOk: async () => {
-        await deleteDocument.mutateAsync(document.id);
+        if (onDelete) {
+          // Use custom delete handler if provided
+          await onDelete(document.id);
+        } else {
+          // Use default delete handler
+          await deleteDocument.mutateAsync(document.id);
+        }
         onDocumentDeleted?.();
       },
     });
   };
 
-  // Handle download
-  const handleDownload = (documentId: string) => {
-    downloadDocument.mutate(documentId);
+  // Handle view - open in new tab
+  const handleView = (s3Url?: string) => {
+    if (s3Url) {
+      window.open(s3Url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Handle download - open with download attribute
+  const handleDownload = (s3Url?: string, fileName?: string) => {
+    if (s3Url) {
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = s3Url;
+      link.download = fileName || 'document';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
   };
 
   // Table columns
@@ -152,7 +179,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
           {
             title: 'Actions',
             key: 'actions',
-            width: '8%',
+            width: '10%',
             render: (_: unknown, record: Document) => (
               <Space>
                 {record.isSensitive && (
@@ -160,25 +187,38 @@ export const DocumentList: React.FC<DocumentListProps> = ({
                     <LockOutlined className="text-orange-500" />
                   </Tooltip>
                 )}
-                <Tooltip title="Download">
+                <Tooltip title="View Document">
                   <Button
                     type="text"
                     size="small"
-                    icon={<DownloadOutlined />}
-                    onClick={() => handleDownload(record.id)}
-                    loading={downloadDocument.isPending}
+                    icon={<EyeOutlined />}
+                    onClick={() => handleView(record.s3Url)}
+                    disabled={!record.s3Url}
                   />
                 </Tooltip>
-                <Tooltip title="Delete">
-                  <Button
-                    type="text"
-                    size="small"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => handleDelete(record)}
-                    loading={deleteDocument.isPending}
-                  />
-                </Tooltip>
+                {!showViewOnly && (
+                  <>
+                    <Tooltip title="Download">
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<DownloadOutlined />}
+                        onClick={() => handleDownload(record.s3Url, record.originalFileName)}
+                        disabled={!record.s3Url}
+                      />
+                    </Tooltip>
+                    <Tooltip title="Delete">
+                      <Button
+                        type="text"
+                        size="small"
+                        danger
+                        icon={<DeleteOutlined />}
+                        onClick={() => handleDelete(record)}
+                        loading={deleteDocument.isPending}
+                      />
+                    </Tooltip>
+                  </>
+                )}
               </Space>
             ),
           } as ColumnsType<Document>[number],

@@ -176,7 +176,7 @@ export default function AppointmentsPage() {
         title="Delete Appointment"
         message={
           appointmentToDelete
-            ? `Are you sure you want to delete the appointment for ${appointmentToDelete.patient?.firstName} ${appointmentToDelete.patient?.lastName} with Dr. ${appointmentToDelete.doctor?.firstName} ${appointmentToDelete.doctor?.lastName}? This action cannot be undone.`
+            ? `Are you sure you want to delete the appointment for ${appointmentToDelete.patient?.firstName} ${appointmentToDelete.patient?.lastName} with Dr. ${appointmentToDelete.doctor?.fullName}? This action cannot be undone.`
             : 'Are you sure you want to delete this appointment? This action cannot be undone.'
         }
         confirmText="Delete"

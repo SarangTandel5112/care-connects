@@ -9,7 +9,7 @@
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Skeleton, Button, Result } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
 import { useConsultation } from '@/modules/consultation/hooks/useConsultations';
 import { ConsultationDetails } from '@/modules/consultation/components/ConsultationDetails';
 
@@ -24,6 +24,11 @@ export default function ConsultationDetailsPage() {
   // Handle back navigation
   const handleBack = () => {
     router.back();
+  };
+
+  // Handle edit navigation
+  const handleEdit = () => {
+    router.push(`/consultations/${consultationId}/edit`);
   };
 
   // Loading state
@@ -66,10 +71,18 @@ export default function ConsultationDetailsPage() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      {/* Back Button */}
-      <div className="mb-6 print:hidden">
+      {/* Action Buttons */}
+      <div className="mb-6 print:hidden flex justify-between items-center">
         <Button icon={<ArrowLeftOutlined />} onClick={handleBack} size="large">
           Back
+        </Button>
+        <Button
+          type="primary"
+          icon={<EditOutlined />}
+          onClick={handleEdit}
+          size="large"
+        >
+          Edit Consultation
         </Button>
       </div>
 

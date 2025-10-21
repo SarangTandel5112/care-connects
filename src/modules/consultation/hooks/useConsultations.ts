@@ -11,6 +11,9 @@ import {
   CreateConsultation,
   UpdateConsultation,
   ConsultationFilters,
+  ConsultationDocument,
+  CreateConsultationDocument,
+  UpdateConsultationDocument,
 } from '../types/consultation.types';
 import { Patient } from '@/modules/patient/types/patient.types';
 
@@ -24,6 +27,17 @@ export const getConsultationsQueryKey = (filters?: ConsultationFilters) =>
 
 export const getPatientQueryKey = (id: string) => ['patients', id];
 export const getDoctorsQueryKey = () => ['doctors', 'list'];
+export const getConsultationDocumentsQueryKey = (consultationId: string) => [
+  'consultations',
+  consultationId,
+  'documents',
+];
+export const getConsultationDocumentQueryKey = (consultationId: string, documentId: string) => [
+  'consultations',
+  consultationId,
+  'documents',
+  documentId,
+];
 
 // ============================================
 // CONSULTATION HOOKS
@@ -118,9 +132,10 @@ export const useUpdateConsultation = () => {
     'PATCH',
     {
       successMessage: 'Consultation updated successfully!',
-      onSuccess: (_, variables) => {
-        // Invalidate specific consultation and consultations list
-        queryClient.invalidateQueries({ queryKey: getConsultationQueryKey(variables.id) });
+      onSuccess: (data, variables) => {
+        // Update the cache with the new data instead of invalidating
+        queryClient.setQueryData(getConsultationQueryKey(variables.id), data);
+        // Still invalidate the consultations list to refresh the list view
         queryClient.invalidateQueries({ queryKey: ['consultations'] });
       },
       constructUrl: (variables) => `consultations/${variables.id}`,
@@ -145,6 +160,38 @@ export const useDeleteConsultation = () => {
   });
 };
 
+/**
+ * Hook to add a payment to a consultation
+ * Automatically recalculates pending amount and payment status
+ */
+export const useAddPayment = () => {
+  const queryClient = useQueryClient();
+
+  return useApiPost<
+    Consultation,
+    {
+      consultationId: string;
+      data: {
+        amountPaid: number;
+        modeOfPayment: string;
+        paymentReference?: string;
+        notes?: string;
+      };
+    }
+  >('consultations', 'POST', {
+    successMessage: 'Payment added successfully!',
+    onSuccess: (_, variables) => {
+      // Invalidate specific consultation and consultations list to refresh data
+      queryClient.invalidateQueries({
+        queryKey: getConsultationQueryKey(variables.consultationId),
+      });
+      queryClient.invalidateQueries({ queryKey: ['consultations'] });
+      queryClient.invalidateQueries({ queryKey: ['patients'] }); // Also refresh patient data
+    },
+    constructUrl: (variables) => `consultations/${variables.consultationId}/payments`,
+  });
+};
+
 // ============================================
 // RELATED ENTITY HOOKS
 // ============================================
@@ -160,4 +207,124 @@ export const usePatient = (id: string) => {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
+};
+
+// ============================================
+// CONSULTATION DOCUMENT HOOKS
+// ============================================
+
+/**
+ * Hook to fetch all documents for a consultation
+ * @param consultationId - Consultation ID
+ * @returns React Query result with documents array
+ */
+export const useConsultationDocuments = (consultationId: string) => {
+  return useApiGet<ConsultationDocument[]>(
+    getConsultationDocumentsQueryKey(consultationId),
+    `consultations/${consultationId}/documents`,
+    {
+      enabled: !!consultationId,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+    }
+  );
+};
+
+/**
+ * Hook to fetch a single document by ID
+ * @param consultationId - Consultation ID
+ * @param documentId - Document ID
+ * @returns React Query result with document data
+ */
+export const useConsultationDocument = (consultationId: string, documentId: string) => {
+  return useApiGet<ConsultationDocument>(
+    getConsultationDocumentQueryKey(consultationId, documentId),
+    `consultations/${consultationId}/documents/${documentId}`,
+    {
+      enabled: !!consultationId && !!documentId,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+    }
+  );
+};
+
+/**
+ * Hook to create a new consultation document
+ * Automatically invalidates document queries
+ */
+export const useCreateConsultationDocument = () => {
+  const queryClient = useQueryClient();
+
+  return useApiPost<
+    ConsultationDocument,
+    { consultationId: string; data: CreateConsultationDocument }
+  >('consultations', 'POST', {
+    successMessage: 'Document uploaded successfully!',
+    onSuccess: (_, variables) => {
+      // Invalidate documents list and consultation query
+      queryClient.invalidateQueries({
+        queryKey: getConsultationDocumentsQueryKey(variables.consultationId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getConsultationQueryKey(variables.consultationId),
+      });
+    },
+    constructUrl: (variables) => `consultations/${variables.consultationId}/documents`,
+  });
+};
+
+/**
+ * Hook to update a consultation document
+ * Can update metadata like category, type, description
+ */
+export const useUpdateConsultationDocument = () => {
+  const queryClient = useQueryClient();
+
+  return useApiPost<
+    ConsultationDocument,
+    { consultationId: string; documentId: string; data: UpdateConsultationDocument }
+  >('consultations', 'PATCH', {
+    successMessage: 'Document updated successfully!',
+    onSuccess: (_, variables) => {
+      // Invalidate specific document, documents list, and consultation
+      queryClient.invalidateQueries({
+        queryKey: getConsultationDocumentQueryKey(variables.consultationId, variables.documentId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getConsultationDocumentsQueryKey(variables.consultationId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: getConsultationQueryKey(variables.consultationId),
+      });
+    },
+    constructUrl: (variables) =>
+      `consultations/${variables.consultationId}/documents/${variables.documentId}`,
+  });
+};
+
+/**
+ * Hook to delete a consultation document (soft delete)
+ * Will remove the document from the list
+ */
+export const useDeleteConsultationDocument = () => {
+  const queryClient = useQueryClient();
+
+  return useApiPost<void, { consultationId: string; documentId: string }>(
+    'consultations',
+    'DELETE',
+    {
+      successMessage: 'Document deleted successfully!',
+      onSuccess: (_, variables) => {
+        // Invalidate documents list and consultation query
+        queryClient.invalidateQueries({
+          queryKey: getConsultationDocumentsQueryKey(variables.consultationId),
+        });
+        queryClient.invalidateQueries({
+          queryKey: getConsultationQueryKey(variables.consultationId),
+        });
+      },
+      constructUrl: (variables) =>
+        `consultations/${variables.consultationId}/documents/${variables.documentId}`,
+    }
+  );
 };

@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Timeline, Card, Empty, Spin, Tag, Descriptions, Table, Alert, Collapse, Button, Divider, message } from 'antd';
 import {
   MedicineBoxOutlined,
@@ -12,6 +13,8 @@ import {
   ClockCircleOutlined,
   UserOutlined,
   PrinterOutlined,
+  EyeOutlined,
+  EditOutlined,
 } from '@ant-design/icons';
 import { useConsultations } from '@/modules/consultation/hooks/useConsultations';
 import { formatDate, getRelativeTime } from '../../utils/avatarUtils';
@@ -23,8 +26,20 @@ interface ConsultationsTabProps {
 }
 
 export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId }) => {
+  const router = useRouter();
+
   // Fetch consultations for this patient
   const { data: consultations, isLoading, isError } = useConsultations({ patientId });
+
+  // Navigate to consultation details page
+  const handleViewConsultation = (consultationId: string) => {
+    router.push(`/consultations/${consultationId}`);
+  };
+
+  // Navigate to consultation edit page
+  const handleEditConsultation = (consultationId: string) => {
+    router.push(`/consultations/${consultationId}/edit`);
+  };
 
   // Print specific consultation using the print service
   const handlePrintConsultation = (consultationId: string) => {
@@ -120,13 +135,14 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
       </div>
 
       {/* Consultations Timeline */}
-      <Timeline mode="left" className="mt-8">
-        {consultations.map((consultation, index) => (
-          <Timeline.Item
-            key={consultation.id}
-            color={index === 0 ? 'green' : 'blue'}
-            dot={<MedicineBoxOutlined className="text-lg" />}
-          >
+      <div className="pl-4">
+        <Timeline mode="left" className="mt-8">
+          {consultations.map((consultation, index) => (
+            <Timeline.Item
+              key={consultation.id}
+              color={index === 0 ? 'green' : 'blue'}
+              dot={<MedicineBoxOutlined className="text-lg" />}
+            >
             <Card
               className="shadow-sm hover:shadow-md transition-shadow"
               size="small"
@@ -145,6 +161,30 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
                         {consultation.billing.paymentStatus}
                       </Tag>
                     )}
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<EyeOutlined />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewConsultation(consultation.id);
+                      }}
+                      className="print-hide"
+                    >
+                      View Details
+                    </Button>
+                    <Button
+                      type="default"
+                      size="small"
+                      icon={<EditOutlined />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditConsultation(consultation.id);
+                      }}
+                      className="print-hide"
+                    >
+                      Edit
+                    </Button>
                     <Button
                       type="text"
                       size="small"
@@ -175,12 +215,12 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
                     children: (
                       <div id={`consultation-${consultation.id}`} className="space-y-6 bg-white p-6 rounded-lg border border-gray-200">
                         {/* Doctor Info */}
-                        {consultation.doctor && (
+                        {consultation.doctor && consultation.doctor.fullName && (
                           <div className="bg-gray-50 p-3 rounded">
                             <div className="flex items-center text-sm">
                               <UserOutlined className="mr-2 text-purple-600" />
                               <span className="font-medium">
-                                Dr. {consultation.doctor.firstName} {consultation.doctor.lastName}
+                                Dr. {consultation.doctor.fullName}
                               </span>
                             </div>
                           </div>
@@ -432,11 +472,11 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
                         {consultation.billing && <Divider />}
 
                         {/* Payments */}
-                        {consultation.payments && consultation.payments.length > 0 && (
+                        {consultation.billing?.payments && consultation.billing.payments.length > 0 && (
                           <div>
                             <h4 className="font-semibold text-gray-800 mb-2">Payments</h4>
                             <Table
-                              dataSource={consultation.payments}
+                              dataSource={consultation.billing.payments}
                               columns={[
                                 {
                                   title: '#',
@@ -484,7 +524,7 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
                                     <Table.Summary.Cell index={1}>
                                       <strong className="text-green-700">
                                         ₹
-                                        {consultation.payments
+                                        {consultation.billing?.payments
                                           ?.reduce((sum, p) => sum + (Number(p.amountPaid) || 0), 0)
                                           .toFixed(2)}
                                       </strong>
@@ -505,6 +545,7 @@ export const ConsultationsTab: React.FC<ConsultationsTabProps> = ({ patientId })
           </Timeline.Item>
         ))}
       </Timeline>
+      </div>
     </div>
   );
 };

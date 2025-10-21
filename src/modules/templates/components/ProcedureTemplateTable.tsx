@@ -51,7 +51,7 @@ export const ProcedureTemplateTable: React.FC<ProcedureTemplateTableProps> = ({
       key: 'unitCost',
       sorter: (a, b) => (a.unitCost || 0) - (b.unitCost || 0),
       render: (value: number) => (
-        <span className="text-sm text-gray-900">{value ? `$${value.toFixed(2)}` : 'N/A'}</span>
+        <span className="text-sm text-gray-900">{value ? `$${Number(value).toFixed(2)}` : 'N/A'}</span>
       ),
     },
     {

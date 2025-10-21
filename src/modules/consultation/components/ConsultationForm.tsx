@@ -14,9 +14,14 @@ import React, { useMemo, useCallback, useRef, useEffect, useState } from 'react'
 import { Formik, Form, FormikProps } from 'formik';
 import { Button } from '@/components/ui';
 import { Tabs, message, Modal, Progress } from 'antd';
+import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import * as Yup from 'yup';
 import { CreateConsultation, ConsultationFormValues } from '../types/consultation.types';
-import { useCreateConsultation } from '../hooks/useConsultations';
+import {
+  useCreateConsultation,
+  useUpdateConsultation,
+  useConsultation,
+} from '../hooks/useConsultations';
 import { BasicInfoSection } from './BasicInfoSection';
 import { ToothExaminationSection } from './ToothExaminationSection';
 import { ProceduresSection } from './ProceduresSection';
@@ -24,6 +29,7 @@ import { PrescriptionsSection } from './PrescriptionsSection';
 import { BillingSection } from './BillingSection';
 import { DocumentsSection } from './DocumentsSection';
 import { ConsultationPreview } from './ConsultationPreview';
+import { PatientHeader } from './PatientHeader';
 import { PendingDocumentsProvider, usePendingDocuments } from '../context/PendingDocumentsContext';
 import { uploadToS3 } from '@/utils/s3Client';
 import Axios from '@/setup/axios';
@@ -50,19 +56,105 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
   onCancel,
 }) => {
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const [consultationId, setConsultationId] = useState<string | undefined>(initialConsultationId);
   const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
+  const [activeTab, setActiveTab] = useState('basic-info');
+
+  // Tab navigation logic
+  const tabKeys = [
+    'basic-info',
+    'clinical-examination',
+    'procedures',
+    'prescriptions',
+    'documents',
+    'billing',
+    'preview',
+  ];
+  const currentTabIndex = tabKeys.indexOf(activeTab);
+  const isFirstTab = currentTabIndex === 0;
+  const isLastTab = currentTabIndex === tabKeys.length - 1;
+
+  const handlePreviousTab = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isFirstTab) {
+      const prevTabIndex = currentTabIndex - 1;
+      setActiveTab(tabKeys[prevTabIndex]);
+    }
+  };
+
+  const handleNextTab = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isLastTab) {
+      const nextTabIndex = currentTabIndex + 1;
+      setActiveTab(tabKeys[nextTabIndex]);
+    }
+  };
 
   // Get pending files from context
   const { pendingFiles, clearFiles, hasFiles } = usePendingDocuments();
 
+  // Fetch existing consultation data if editing
+  const { data: existingConsultation, isLoading: isLoadingConsultation } = useConsultation(
+    initialConsultationId || ''
+  );
+
   // API hooks
   const createConsultation = useCreateConsultation();
+  const updateConsultation = useUpdateConsultation();
+
+  // Determine if we're in edit mode
+  const isEditMode = !!initialConsultationId;
 
   // Initial values for the form
-  const initialValues = useMemo(
-    (): ConsultationFormValues => ({
+  const initialValues = useMemo((): ConsultationFormValues => {
+    // If we're editing and have existing data, use it
+    if (isEditMode && existingConsultation) {
+      console.log('=== INITIALIZING EDIT MODE VALUES ===');
+      console.log('existingConsultation:', existingConsultation);
+
+      // Get patientId - try patientId field first, fallback to patient.id
+      const patientId = existingConsultation.patientId || existingConsultation.patient?.id || '';
+      const appointmentId =
+        existingConsultation.appointmentId || existingConsultation.appointment?.id || '';
+
+      console.log('Extracted patientId:', patientId);
+      console.log('Extracted appointmentId:', appointmentId);
+
+      return {
+        patientId,
+        appointmentId,
+        complaints: existingConsultation.complaints || '',
+        advice: existingConsultation.advice || '',
+        examination: existingConsultation.examination || '',
+        prescriptionNotes: existingConsultation.prescriptionNotes || '',
+        consultationFiles: existingConsultation.consultationFiles || [],
+        scheduleNextAppointment: existingConsultation.scheduleNextAppointment || '',
+        clinicalExaminations: existingConsultation.clinicalExaminations || [],
+        procedures: existingConsultation.procedures || [],
+        prescriptions: existingConsultation.prescriptions || [],
+        billing: existingConsultation.billing || {
+          consultationDate: new Date(),
+          consultationFee: 0,
+          otherAmount: 0,
+          discount: 0,
+          applyGst: false,
+          procedureAmount: 0,
+          subTotal: 0,
+          tax: 0,
+          totalAmount: 0,
+        },
+        payments: existingConsultation.billing?.payments || [],
+      };
+    }
+
+    // Otherwise use default values for creating new consultation
+    console.log('=== INITIALIZING CREATE MODE VALUES ===');
+    console.log('initialPatientId:', initialPatientId);
+    console.log('initialAppointmentId:', initialAppointmentId);
+
+    return {
       patientId: initialPatientId || '',
       appointmentId: initialAppointmentId || '',
       complaints: '',
@@ -87,15 +179,18 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         totalAmount: 0,
       },
       payments: [],
-    }),
-    [initialPatientId, initialAppointmentId]
-  );
+    };
+  }, [initialPatientId, initialAppointmentId, isEditMode, existingConsultation]);
 
   // Validation schema
   const validationSchema = useMemo(
     () =>
       Yup.object({
-        patientId: Yup.string().required('Patient is required'),
+        // In edit mode, patientId is already set, so it's optional for validation
+        // In create mode, it's required
+        patientId: isEditMode
+          ? Yup.string().optional()
+          : Yup.string().required('Patient is required'),
         appointmentId: Yup.string().optional(),
         complaints: Yup.string().optional(),
         advice: Yup.string().optional(),
@@ -109,7 +204,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         billing: Yup.object().optional(),
         payments: Yup.array().optional(),
       }),
-    []
+    [isEditMode]
   );
 
   // Cleanup timeout on unmount
@@ -126,7 +221,11 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
   const uploadPendingFiles = useCallback(
     async (newConsultationId: string) => {
       if (!hasFiles || pendingFiles.length === 0 || !newConsultationId) {
-        console.log('Upload skipped:', { hasFiles, filesCount: pendingFiles.length, newConsultationId });
+        console.log('Upload skipped:', {
+          hasFiles,
+          filesCount: pendingFiles.length,
+          newConsultationId,
+        });
         return;
       }
 
@@ -137,7 +236,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         let completedCount = 0;
 
         // Upload all files concurrently using Promise.allSettled
-        const uploadPromises = pendingFiles.map(async (pendingFile, index) => {
+        const uploadPromises = pendingFiles.map(async (pendingFile) => {
           try {
             // Upload to S3
             const s3Result = await uploadToS3(
@@ -183,9 +282,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
 
         // Count successes and failures
         const uploadedCount = {
-          success: results.filter(
-            (r) => r.status === 'fulfilled' && r.value.success
-          ).length,
+          success: results.filter((r) => r.status === 'fulfilled' && r.value.success).length,
           failed: results.filter(
             (r) => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value.success)
           ).length,
@@ -213,11 +310,71 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
 
   // Handle form submission
   const handleSubmit = useCallback(
-    async (values: ConsultationFormValues) => {
+    async (values: ConsultationFormValues, formikHelpers: any) => {
       try {
         console.log('=== FORM SUBMIT START ===');
+        console.log('Edit mode:', isEditMode);
+        console.log('Consultation ID:', initialConsultationId);
         console.log('Pending files count:', pendingFiles.length);
         console.log('Has files:', hasFiles);
+        console.log('Form values:', values);
+        console.log('Formik helpers:', formikHelpers);
+
+        // Clean nested objects - keep IDs for smart update logic
+        const cleanClinicalExaminations = values.clinicalExaminations?.map((exam) => ({
+          ...(exam.id && { id: exam.id }), // Include ID if exists (for updates)
+          toothNumber: exam.toothNumber,
+          conditionType: exam.conditionType,
+          description: exam.description,
+        }));
+
+        const cleanProcedures = values.procedures?.map((proc) => ({
+          ...(proc.id && { id: proc.id }), // Include ID if exists (for updates)
+          name: proc.name,
+          quantity: proc.quantity,
+          teethNumbers: proc.teethNumbers,
+          note: proc.note,
+          unitCost: proc.unitCost,
+          discount: proc.discount,
+        }));
+
+        const cleanPrescriptions = values.prescriptions?.map((pres) => ({
+          ...(pres.id && { id: pres.id }), // Include ID if exists (for updates)
+          name: pres.name,
+          type: pres.type,
+          strength: pres.strength,
+          unit: pres.unit,
+          company: pres.company,
+          duration: pres.duration,
+          durationType: pres.durationType,
+          morning: pres.morning,
+          noon: pres.noon,
+          evening: pres.evening,
+          note: pres.note,
+        }));
+
+        const cleanBilling = values.billing
+          ? {
+              ...(values.billing.id && { id: values.billing.id }), // Include ID if exists (for updates)
+              consultationDate: values.billing.consultationDate,
+              consultationFee: values.billing.consultationFee,
+              otherAmount: values.billing.otherAmount,
+              discount: values.billing.discount,
+              applyGst: values.billing.applyGst,
+              procedureAmount: values.billing.procedureAmount,
+              subTotal: values.billing.subTotal,
+              tax: values.billing.tax,
+              totalAmount: values.billing.totalAmount,
+            }
+          : undefined;
+
+        const cleanPayments = values.payments?.map((payment) => ({
+          ...(payment.id && { id: payment.id }), // Include ID if exists (for updates)
+          amountPaid: payment.amountPaid,
+          modeOfPayment: payment.modeOfPayment,
+          paymentReference: payment.paymentReference,
+          paymentStatus: payment.paymentStatus,
+        }));
 
         // Transform form values to CreateConsultation DTO
         const consultationData: CreateConsultation = {
@@ -229,22 +386,39 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
           prescriptionNotes: values.prescriptionNotes || undefined,
           consultationFiles: values.consultationFiles,
           scheduleNextAppointment: values.scheduleNextAppointment || undefined,
-          clinicalExaminations: values.clinicalExaminations,
-          procedures: values.procedures,
-          prescriptions: values.prescriptions,
-          billing: values.billing,
-          payments: values.payments,
+          clinicalExaminations: cleanClinicalExaminations,
+          procedures: cleanProcedures,
+          prescriptions: cleanPrescriptions,
+          billing: cleanBilling,
+          payments: cleanPayments,
         };
 
-        // Call create mutation
-        console.log('Creating consultation...');
-        const result = await createConsultation.mutateAsync(consultationData);
-        console.log('Consultation created with ID:', result.id);
+        console.log('Consultation data to send:', consultationData);
+
+        let resultConsultationId: string;
+
+        if (isEditMode && initialConsultationId) {
+          // Update existing consultation
+          console.log('Updating consultation with ID:', initialConsultationId);
+          // Don't send id in the data - it's in the URL path
+          const result = await updateConsultation.mutateAsync({
+            id: initialConsultationId,
+            data: consultationData,
+          });
+          console.log('Consultation updated successfully:', result);
+          resultConsultationId = result.id;
+        } else {
+          // Create new consultation
+          console.log('Creating new consultation...');
+          const result = await createConsultation.mutateAsync(consultationData);
+          console.log('Consultation created successfully:', result);
+          resultConsultationId = result.id;
+        }
 
         // Upload pending files if any (pass the consultationId directly)
         if (pendingFiles.length > 0) {
           console.log('Starting document upload for', pendingFiles.length, 'files');
-          await uploadPendingFiles(result.id);
+          await uploadPendingFiles(resultConsultationId);
           console.log('Document upload completed');
         } else {
           console.log('No pending files to upload');
@@ -254,12 +428,25 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
 
         // Call success callback - This triggers the redirect
         onSubmitSuccess?.();
-      } catch (error) {
+      } catch (error: any) {
         // Error handling is done by the mutation hook
-        console.error('Failed to create consultation:', error);
+        console.error(`Failed to ${isEditMode ? 'update' : 'create'} consultation:`, error);
+        console.error('Error details:', error);
+        console.error('Error response:', error?.response);
+        console.error('Error response data:', error?.response?.data);
+        console.error('Error message:', error?.response?.data?.message);
       }
     },
-    [createConsultation, pendingFiles, uploadPendingFiles, onSubmitSuccess]
+    [
+      isEditMode,
+      initialConsultationId,
+      createConsultation,
+      updateConsultation,
+      pendingFiles,
+      hasFiles,
+      uploadPendingFiles,
+      onSubmitSuccess,
+    ]
   );
 
   // Tab items for Ant Design Tabs (will receive formik from within Formik context)
@@ -305,7 +492,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
       label: 'Documents',
       children: (
         <div className="py-4">
-          <DocumentsSection formik={formik} consultationId={consultationId} />
+          <DocumentsSection formik={formik} consultationId={initialConsultationId} />
         </div>
       ),
     },
@@ -329,6 +516,20 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
     },
   ];
 
+  // Show loading state while fetching existing consultation data
+  if (isEditMode && isLoadingConsultation) {
+    return (
+      <div className="bg-white rounded-lg p-8">
+        <div className="flex items-center justify-center py-12">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading consultation data...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="">
       <Formik
@@ -336,6 +537,7 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
         enableReinitialize
+        validateOnMount
       >
         {(formik) => {
           return (
@@ -346,32 +548,122 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
                 readOnly={readOnlyFields}
               /> */}
 
+              {/* Patient Header with Save Button - Only in Edit Mode */}
+              {isEditMode && existingConsultation?.patient && (
+                <PatientHeader
+                  patient={existingConsultation.patient}
+                  onSaveConsultation={async (e?: React.MouseEvent) => {
+                    // Prevent any default form submission behavior
+                    if (e) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+
+                    console.log('=== SAVE BUTTON CLICKED (Top) ===');
+                    console.log('Form touched:', formik.touched);
+                    console.log('Form dirty:', formik.dirty);
+                    console.log('Form errors:', formik.errors);
+                    console.log('Form isValid:', formik.isValid);
+                    console.log('Form isSubmitting:', formik.isSubmitting);
+                    console.log('Form values:', formik.values);
+
+                    console.log('Calling formik.submitForm()...');
+                    try {
+                      await formik.submitForm();
+                      console.log('formik.submitForm() completed');
+                    } catch (error) {
+                      console.error('formik.submitForm() error:', error);
+                    }
+                  }}
+                  isSaving={
+                    createConsultation.isPending ||
+                    updateConsultation.isPending ||
+                    isUploadingDocuments
+                  }
+                  buttonText={
+                    isUploadingDocuments ? 'Uploading Documents...' : 'Update Consultation'
+                  }
+                />
+              )}
+
               {/* Tabbed Sections */}
               <div className="bg-white border border-gray-200 rounded-lg p-4">
                 <Tabs
-                  defaultActiveKey="basic-info"
+                  activeKey={activeTab}
+                  onTabClick={setActiveTab}
                   items={getTabItems(formik)}
                   type="card"
                   size="large"
                 />
               </div>
 
-              {/* Form Actions */}
-              <div className="flex justify-end space-x-3 py-4 border-t border-gray-200">
+              {/* Tab Navigation */}
+              <div className="flex justify-between items-center py-4 border-t border-gray-200 px-2">
                 <Button
                   variant="secondary"
                   onClick={onCancel}
-                  disabled={createConsultation.isPending || isUploadingDocuments}
+                  disabled={
+                    createConsultation.isPending ||
+                    updateConsultation.isPending ||
+                    isUploadingDocuments
+                  }
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  loading={createConsultation.isPending || isUploadingDocuments}
-                  disabled={createConsultation.isPending || isUploadingDocuments || !formik.isValid}
-                >
-                  {isUploadingDocuments ? 'Uploading Documents...' : 'Save Consultation'}
-                </Button>
+
+                <div className="flex items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handlePreviousTab}
+                    disabled={
+                      isFirstTab ||
+                      createConsultation.isPending ||
+                      updateConsultation.isPending ||
+                      isUploadingDocuments
+                    }
+                    icon={<LeftOutlined />}
+                  >
+                    Previous
+                  </Button>
+
+                  {isLastTab ? (
+                    // Only show submit button for create mode, not edit mode
+                    // Edit mode uses the save button in PatientHeader
+                    !isEditMode ? (
+                      <Button
+                        type="submit"
+                        loading={
+                          createConsultation.isPending ||
+                          updateConsultation.isPending ||
+                          isUploadingDocuments
+                        }
+                        disabled={
+                          createConsultation.isPending ||
+                          updateConsultation.isPending ||
+                          isUploadingDocuments
+                        }
+                        onClick={() => {
+                          console.log('=== BOTTOM BUTTON CLICKED ===');
+                          console.log('Form isValid:', formik.isValid);
+                          console.log('Form errors:', formik.errors);
+                          console.log('Form dirty:', formik.dirty);
+                        }}
+                      >
+                        {isUploadingDocuments ? 'Uploading Documents...' : 'Save Consultation'}
+                      </Button>
+                    ) : null
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={handleNextTab}
+                      disabled={false}
+                      icon={<RightOutlined />}
+                    >
+                      Next
+                    </Button>
+                  )}
+                </div>
               </div>
             </Form>
           );
@@ -389,7 +681,11 @@ const ConsultationFormInner: React.FC<ConsultationFormProps> = ({
         <div className="py-4">
           <h3 className="text-lg font-semibold mb-4">Uploading Documents</h3>
           <Progress
-            percent={uploadProgress.total > 0 ? Math.round((uploadProgress.current / uploadProgress.total) * 100) : 0}
+            percent={
+              uploadProgress.total > 0
+                ? Math.round((uploadProgress.current / uploadProgress.total) * 100)
+                : 0
+            }
             status="active"
             strokeColor={{
               '0%': '#108ee9',

@@ -113,13 +113,11 @@ export const AppointmentTable: React.FC<AppointmentTableProps> = ({
       title: 'Doctor',
       key: 'doctor',
       sorter: (a, b) =>
-        `${a.doctor.firstName} ${a.doctor.lastName}`.localeCompare(
-          `${b.doctor.firstName} ${b.doctor.lastName}`
-        ),
+        a.doctor.fullName.localeCompare(b.doctor.fullName),
       render: (_, record) => (
         <div>
           <div className="font-medium text-gray-900">
-            Dr. {record.doctor.firstName} {record.doctor.lastName}
+            Dr. {record.doctor.fullName}
           </div>
           <div className="text-sm text-gray-500">{record.doctor.email}</div>
         </div>

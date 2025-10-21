@@ -116,3 +116,20 @@ export interface PatientSearchFilters {
 export type GenderType = keyof typeof Gender;
 export type PatientGroupType = keyof typeof PatientGroup;
 export type MaritalStatusType = keyof typeof MaritalStatus;
+
+// ============================================
+// PATIENT STATISTICS
+// ============================================
+
+export interface PatientStatistics {
+  totalConsultations: number;
+  totalAmount: number;
+  totalPending: number;
+  totalPaid: number;
+  lastVisitDate: Date | null;
+  upcomingAppointments: number;
+  nextAppointmentDate: Date | null;
+  completedConsultations: number;
+  totalProcedures: number;
+  totalPrescriptions: number;
+}

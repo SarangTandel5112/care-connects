@@ -33,13 +33,13 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
 
   // Calculate totals
   const proceduresTotal = values.procedures.reduce(
-    (sum, proc) => sum + (proc.unitCost * proc.quantity - (proc.discount || 0)),
+    (sum, proc) => sum + (Number(proc.unitCost) * Number(proc.quantity) - Number(proc.discount || 0)),
     0
   );
 
   const billingSubtotal =
-    (values.billing?.consultationFee || 0) + proceduresTotal + (values.billing?.otherAmount || 0);
-  const billingDiscount = values.billing?.discount || 0;
+    Number(values.billing?.consultationFee || 0) + proceduresTotal + Number(values.billing?.otherAmount || 0);
+  const billingDiscount = Number(values.billing?.discount || 0);
   const billingGST = values.billing?.applyGst ? (billingSubtotal - billingDiscount) * 0.18 : 0;
   const billingTotal = billingSubtotal - billingDiscount + billingGST;
 
@@ -61,21 +61,21 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
       dataIndex: 'unitCost',
       key: 'unitCost',
       align: 'right' as const,
-      render: (cost: number) => `₹${cost.toFixed(2)}`,
+      render: (cost: number) => `₹${Number(cost).toFixed(2)}`,
     },
     {
       title: 'Discount',
       dataIndex: 'discount',
       key: 'discount',
       align: 'right' as const,
-      render: (discount: number) => `₹${(discount || 0).toFixed(2)}`,
+      render: (discount: number) => `₹${Number(discount || 0).toFixed(2)}`,
     },
     {
       title: 'Total',
       key: 'total',
       align: 'right' as const,
       render: (_: unknown, record: CreateProcedure) =>
-        `₹${(record.unitCost * record.quantity - (record.discount || 0)).toFixed(2)}`,
+        `₹${(Number(record.unitCost) * Number(record.quantity) - Number(record.discount || 0)).toFixed(2)}`,
     },
   ];
 
@@ -351,7 +351,7 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
                       width: '30%',
                       render: (amount: number) => (
                         <span className="font-semibold text-green-700">
-                          ₹{(amount || 0).toFixed(2)}
+                          ₹{Number(amount || 0).toFixed(2)}
                         </span>
                       ),
                     },
@@ -369,7 +369,7 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
                           <strong className="text-sm text-green-700">
                             ₹
                             {values.payments
-                              .reduce((sum, p) => sum + (p.amountPaid || 0), 0)
+                              .reduce((sum, p) => sum + Number(p.amountPaid || 0), 0)
                               .toFixed(2)}
                           </strong>
                         </Table.Summary.Cell>
@@ -386,7 +386,7 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
                       ₹
                       {(
                         billingTotal -
-                        values.payments.reduce((sum, p) => sum + (p.amountPaid || 0), 0)
+                        values.payments.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0)
                       ).toFixed(2)}
                     </span>
                   </div>
@@ -402,7 +402,7 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
                   {
                     key: 'consultation',
                     description: 'Consultation Fee',
-                    amount: (values.billing?.consultationFee || 0).toFixed(2),
+                    amount: Number(values.billing?.consultationFee || 0).toFixed(2),
                     type: 'item',
                   },
                   {
@@ -414,7 +414,7 @@ export const ConsultationPreview: React.FC<ConsultationPreviewProps> = ({ formik
                   {
                     key: 'other',
                     description: 'Other Charges',
-                    amount: (values.billing?.otherAmount || 0).toFixed(2),
+                    amount: Number(values.billing?.otherAmount || 0).toFixed(2),
                     type: 'item',
                   },
                   {

@@ -59,29 +59,24 @@ export const useAppointments = (filters?: AppointmentSearchFilters) => {
       const appointments = response.data.data;
 
       // Transform API response to match Appointment interface
-      return appointments.map((appointment) => {
-        // Split doctor's fullName into firstName and lastName
-        const nameParts = appointment.doctor.fullName.trim().split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        return {
-          ...appointment,
-          // Ensure dates are Date objects
-          appointmentStartTime: new Date(appointment.appointmentStartTime),
-          appointmentEndTime: new Date(appointment.appointmentEndTime),
-          createdAt: new Date(appointment.createdAt),
-          updatedAt: new Date(appointment.updatedAt),
-          // Transform doctor from API format to frontend format
-          doctor: {
-            id: appointment.doctor.id,
-            firstName,
-            lastName,
-            email: appointment.doctor.email,
-            specialization: undefined,
-          },
-        };
-      });
+      return appointments.map((appointment) => ({
+        ...appointment,
+        // Ensure dates are Date objects
+        appointmentStartTime: new Date(appointment.appointmentStartTime),
+        appointmentEndTime: new Date(appointment.appointmentEndTime),
+        createdAt: new Date(appointment.createdAt),
+        updatedAt: new Date(appointment.updatedAt),
+        // Doctor is already in the correct format from API
+        doctor: {
+          id: appointment.doctor.id,
+          fullName: appointment.doctor.fullName,
+          email: appointment.doctor.email,
+          phoneNumber: appointment.doctor.phoneNumber,
+          createdAt: appointment.doctor.createdAt,
+          updatedAt: appointment.doctor.updatedAt,
+          deletedAt: appointment.doctor.deletedAt,
+        },
+      }));
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
@@ -95,11 +90,6 @@ export const useAppointment = (id: string) => {
       const response = await Axios.get<ApiResponse<AppointmentApiResponse>>(`appointments/${id}`);
       const appointment = response.data.data;
 
-      // Split doctor's fullName into firstName and lastName
-      const nameParts = appointment.doctor.fullName.trim().split(' ');
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts.slice(1).join(' ') || '';
-
       return {
         ...appointment,
         // Ensure dates are Date objects
@@ -107,13 +97,15 @@ export const useAppointment = (id: string) => {
         appointmentEndTime: new Date(appointment.appointmentEndTime),
         createdAt: new Date(appointment.createdAt),
         updatedAt: new Date(appointment.updatedAt),
-        // Transform doctor from API format to frontend format
+        // Doctor is already in the correct format from API
         doctor: {
           id: appointment.doctor.id,
-          firstName,
-          lastName,
+          fullName: appointment.doctor.fullName,
           email: appointment.doctor.email,
-          specialization: undefined,
+          phoneNumber: appointment.doctor.phoneNumber,
+          createdAt: appointment.doctor.createdAt,
+          updatedAt: appointment.doctor.updatedAt,
+          deletedAt: appointment.doctor.deletedAt,
         },
       };
     },
@@ -202,7 +194,6 @@ export const usePatients = (search: string) => {
 
 /**
  * Hook to fetch all doctors
- * Transforms API response (fullName) to Doctor interface (firstName, lastName)
  * @returns React Query result with doctors data
  */
 export const useDoctors = () => {
@@ -213,20 +204,15 @@ export const useDoctors = () => {
       const doctors = response.data.data;
 
       // Transform API response to match Doctor interface
-      return doctors.map((doctor) => {
-        // Split fullName into firstName and lastName
-        const nameParts = doctor.fullName.trim().split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        return {
-          id: doctor.id,
-          firstName,
-          lastName,
-          email: doctor.email,
-          specialization: undefined,
-        };
-      });
+      return doctors.map((doctor) => ({
+        id: doctor.id,
+        fullName: doctor.fullName,
+        email: doctor.email,
+        phoneNumber: doctor.phoneNumber,
+        createdAt: doctor.createdAt,
+        updatedAt: doctor.updatedAt,
+        deletedAt: doctor.deletedAt,
+      }));
     },
     staleTime: 10 * 60 * 1000, // 10 minutes
     gcTime: 30 * 60 * 1000, // 30 minutes

@@ -124,7 +124,7 @@ export const AppointmentCalendar: React.FC<AppointmentCalendarProps> = ({ classN
           mobile: appointment.patient.mobile,
         },
         doctor: {
-          name: `${appointment.doctor.firstName} ${appointment.doctor.lastName}`,
+          name: appointment.doctor.fullName,
         },
         treatment: appointment.treatment || 'General Consultation',
         status: appointment.status,

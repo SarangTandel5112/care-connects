@@ -12,9 +12,11 @@ import {
   UserOutlined,
   MedicineBoxOutlined,
   DollarOutlined,
+  FileTextOutlined,
 } from '@ant-design/icons';
 import { Consultation, CreateProcedure, CreatePrescription } from '../types/consultation.types';
 import { format } from 'date-fns';
+import { DocumentList } from '@/modules/documents/components/DocumentList';
 
 interface BillingRow {
   key: string;
@@ -32,23 +34,26 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
   consultation,
   onPrint,
 }) => {
+  // Get documents from consultation object (already loaded by backend)
+  const documents = consultation.documents || [];
+
   // Calculate totals
   const proceduresTotal =
     consultation.procedures?.reduce(
-      (sum, proc) => sum + proc.unitCost * proc.quantity - (proc.discount || 0),
+      (sum, proc) => sum + Number(proc.unitCost) * Number(proc.quantity) - Number(proc.discount || 0),
       0
     ) || 0;
 
   const billingSubtotal =
-    (consultation.billing?.consultationFee || 0) +
+    Number(consultation.billing?.consultationFee || 0) +
     proceduresTotal +
-    (consultation.billing?.otherAmount || 0);
-  const billingDiscount = consultation.billing?.discount || 0;
+    Number(consultation.billing?.otherAmount || 0);
+  const billingDiscount = Number(consultation.billing?.discount || 0);
   const billingGST = consultation.billing?.applyGst ? (billingSubtotal - billingDiscount) * 0.18 : 0;
   const billingTotal = billingSubtotal - billingDiscount + billingGST;
 
   const totalPaid =
-    consultation.payments?.reduce((sum, p) => sum + (p.amountPaid || 0), 0) || 0;
+    consultation.billing?.payments?.reduce((sum, p) => sum + Number(p.amountPaid || 0), 0) || 0;
   const balanceDue = billingTotal - totalPaid;
 
   // Procedures columns
@@ -69,21 +74,21 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
       dataIndex: 'unitCost',
       key: 'unitCost',
       align: 'right' as const,
-      render: (cost: number) => `₹${cost.toFixed(2)}`,
+      render: (cost: number) => `₹${Number(cost).toFixed(2)}`,
     },
     {
       title: 'Discount',
       dataIndex: 'discount',
       key: 'discount',
       align: 'right' as const,
-      render: (discount: number) => `₹${(discount || 0).toFixed(2)}`,
+      render: (discount: number) => `₹${Number(discount || 0).toFixed(2)}`,
     },
     {
       title: 'Total',
       key: 'total',
       align: 'right' as const,
       render: (_: unknown, record: CreateProcedure) =>
-        `₹${(record.unitCost * record.quantity - (record.discount || 0)).toFixed(2)}`,
+        `₹${(Number(record.unitCost) * Number(record.quantity) - Number(record.discount || 0)).toFixed(2)}`,
     },
   ];
 
@@ -215,7 +220,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
             <div className="bg-green-50 rounded-lg p-4 border border-green-100">
               <p className="text-sm text-gray-600 mb-1">Consulting Doctor</p>
               <p className="font-semibold text-gray-900">
-                Dr. {consultation.doctor.firstName} {consultation.doctor.lastName}
+                Dr. {consultation.doctor.fullName || 'Unknown Doctor'}
               </p>
             </div>
             <Divider />
@@ -380,7 +385,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                       </Table.Summary.Cell>
                       <Table.Summary.Cell index={1} align="right">
                         <strong className="text-base text-purple-700">
-                          ₹{proceduresTotal.toFixed(2)}
+                          ₹{Number(proceduresTotal).toFixed(2)}
                         </strong>
                       </Table.Summary.Cell>
                     </Table.Summary.Row>
@@ -421,6 +426,26 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
           </>
         ) : null}
 
+        {/* Documents Section */}
+        {documents && documents.length > 0 && (
+          <>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-3 border-b-2 border-orange-500 pb-2 flex items-center gap-2">
+                <FileTextOutlined className="text-orange-600" />
+                Consultation Documents ({documents.length})
+              </h3>
+              <DocumentList
+                documents={documents}
+                loading={false}
+                showFilters={false}
+                showActions={true}
+                showViewOnly={true}
+              />
+            </div>
+            <Divider />
+          </>
+        )}
+
         {/* Billing and Payment Section */}
         <div>
           <h3 className="text-lg font-semibold text-gray-900 mb-3 border-b-2 border-green-500 pb-2 flex items-center gap-2">
@@ -429,12 +454,12 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left: Payment Details */}
-            {consultation.payments && consultation.payments.length > 0 ? (
+            {consultation.billing?.payments && consultation.billing.payments.length > 0 ? (
               <div className="space-y-4">
                 <h4 className="text-base font-semibold text-gray-800 mb-2">Payment Details</h4>
                 {/* Payments Table */}
                 <Table
-                  dataSource={consultation.payments.map((payment, index) => ({
+                  dataSource={consultation.billing.payments.map((payment, index) => ({
                     ...payment,
                     key: index,
                   }))}
@@ -460,7 +485,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                       width: '30%',
                       render: (amount: number) => (
                         <span className="font-semibold text-green-700">
-                          ₹{(amount || 0).toFixed(2)}
+                          ₹{Number(amount || 0).toFixed(2)}
                         </span>
                       ),
                     },
@@ -476,7 +501,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                         </Table.Summary.Cell>
                         <Table.Summary.Cell index={1} align="right">
                           <strong className="text-base text-green-700">
-                            ₹{totalPaid.toFixed(2)}
+                            ₹{Number(totalPaid).toFixed(2)}
                           </strong>
                         </Table.Summary.Cell>
                       </Table.Summary.Row>
@@ -495,7 +520,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                     <span
                       className={`font-bold text-xl ${balanceDue > 0 ? 'text-red-700' : 'text-green-700'}`}
                     >
-                      ₹{balanceDue.toFixed(2)}
+                      ₹{Number(balanceDue).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -518,25 +543,25 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                   {
                     key: 'consultation',
                     description: 'Consultation Fee',
-                    amount: (consultation.billing?.consultationFee || 0).toFixed(2),
+                    amount: Number(consultation.billing?.consultationFee || 0).toFixed(2),
                     type: 'item',
                   },
                   {
                     key: 'procedures',
                     description: 'Procedures Total',
-                    amount: proceduresTotal.toFixed(2),
+                    amount: Number(proceduresTotal).toFixed(2),
                     type: 'item',
                   },
                   {
                     key: 'other',
                     description: 'Other Charges',
-                    amount: (consultation.billing?.otherAmount || 0).toFixed(2),
+                    amount: Number(consultation.billing?.otherAmount || 0).toFixed(2),
                     type: 'item',
                   },
                   {
                     key: 'subtotal',
                     description: 'Subtotal',
-                    amount: billingSubtotal.toFixed(2),
+                    amount: Number(billingSubtotal).toFixed(2),
                     type: 'subtotal',
                   },
                   ...(billingDiscount > 0
@@ -544,7 +569,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                         {
                           key: 'discount',
                           description: 'Discount',
-                          amount: `-${billingDiscount.toFixed(2)}`,
+                          amount: `-${Number(billingDiscount).toFixed(2)}`,
                           type: 'discount',
                         },
                       ]
@@ -554,7 +579,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                         {
                           key: 'gst',
                           description: 'GST (18%)',
-                          amount: billingGST.toFixed(2),
+                          amount: Number(billingGST).toFixed(2),
                           type: 'tax',
                         },
                       ]
@@ -562,7 +587,7 @@ export const ConsultationDetails: React.FC<ConsultationDetailsProps> = ({
                   {
                     key: 'total',
                     description: 'Total Amount',
-                    amount: billingTotal.toFixed(2),
+                    amount: Number(billingTotal).toFixed(2),
                     type: 'total',
                   },
                 ]}

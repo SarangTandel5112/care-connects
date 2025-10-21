@@ -6,10 +6,14 @@
 
 import React from 'react';
 import { PhoneOutlined, EnvironmentOutlined, UserOutlined } from '@ant-design/icons';
+import { Button } from '@/components/ui';
 import { Patient } from '@/modules/patient/types/patient.types';
 
 interface PatientHeaderProps {
   patient: Patient;
+  onSaveConsultation?: (e?: React.MouseEvent) => void;
+  isSaving?: boolean;
+  buttonText?: string;
 }
 
 /**
@@ -44,85 +48,77 @@ const getAvatarGradient = (name: string): string => {
   return gradients[Math.abs(hash) % gradients.length];
 };
 
-export const PatientHeader: React.FC<PatientHeaderProps> = ({ patient }) => {
+export const PatientHeader: React.FC<PatientHeaderProps> = ({
+  patient,
+  onSaveConsultation,
+  isSaving,
+  buttonText = 'Save Consultation',
+}) => {
   const initials = getInitials(patient.firstName, patient.lastName);
   const avatarGradient = getAvatarGradient(`${patient.firstName} ${patient.lastName}`);
 
   return (
     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 mb-4 border border-blue-100 shadow-sm">
-      <div className="flex items-center gap-3">
-        {/* Avatar */}
-        <div
-          className={`flex-shrink-0 w-12 h-12 rounded-full ${avatarGradient} flex items-center justify-center shadow-md`}
-        >
-          <span className="text-lg font-bold text-white">{initials}</span>
-        </div>
-
-        {/* Patient Info */}
-        <div className="flex-1 min-w-0">
-          {/* Name */}
-          <h2 className="text-base font-bold text-gray-900 mb-0.5">
-            {patient.firstName} {patient.lastName}
-          </h2>
-
-          {/* Contact Details */}
-          <div className="flex flex-wrap gap-3 items-center">
-            {/* Phone */}
-            {patient.mobile && (
-              <div className="flex items-center gap-1 text-gray-700">
-                <PhoneOutlined className="text-blue-600 text-xs" />
-                <span className="text-xs font-medium">{patient.mobile}</span>
-              </div>
-            )}
-
-            {/* Location */}
-            {patient.location && (
-              <div className="flex items-center gap-1 text-gray-700">
-                <EnvironmentOutlined className="text-green-600 text-xs" />
-                <span className="text-xs truncate max-w-[200px]">{patient.location}</span>
-              </div>
-            )}
-
-            {/* Age/Gender */}
-            {(patient.age || patient.gender) && (
-              <div className="flex items-center gap-1 text-gray-700">
-                <UserOutlined className="text-purple-600 text-xs" />
-                <span className="text-xs">
-                  {patient.age && `${patient.age} yrs`}
-                  {patient.age && patient.gender && ' • '}
-                  {patient.gender}
-                </span>
-              </div>
-            )}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          {/* Avatar */}
+          <div
+            className={`flex-shrink-0 w-12 h-12 rounded-full ${avatarGradient} flex items-center justify-center shadow-md`}
+          >
+            <span className="text-lg font-bold text-white">{initials}</span>
           </div>
-        </div>
 
-        {/* Patient ID Badge */}
-        <div className="flex-shrink-0">
-          <div className="bg-white px-2 py-1 rounded border border-gray-200">
-            <p className="text-[10px] text-gray-500 leading-tight">ID</p>
-            <p className="text-xs font-mono font-semibold text-gray-900 leading-tight">
-              {patient.id.slice(0, 8).toUpperCase()}
-            </p>
-          </div>
-        </div>
+          {/* Patient Info */}
+          <div className="flex-1 min-w-0">
+            {/* Name */}
+            <h2 className="text-base font-bold text-gray-900 mb-0.5">
+              {patient.firstName} {patient.lastName}
+            </h2>
 
-        {/* Medical Conditions Badge (if any) */}
-        {patient.medicalConditions && patient.medicalConditions.length > 0 && (
-          <div className="flex-shrink-0">
-            <div className="bg-red-50 border border-red-300 rounded px-2 py-1 flex items-center gap-1.5">
-              <div className="flex items-center justify-center h-4 w-4 rounded-full bg-red-100 flex-shrink-0">
-                <span className="text-red-600 font-bold text-[10px]">!</span>
-              </div>
-              <div>
-                <p className="text-[10px] font-semibold text-red-900 uppercase leading-tight">
-                  Allergies
-                </p>
-                <p className="text-xs text-red-700 leading-tight">
-                  {patient.medicalConditions.length} condition(s)
-                </p>
-              </div>
+            {/* Contact Details */}
+            <div className="flex flex-wrap gap-3 items-center">
+              {/* Phone */}
+              {patient.mobile && (
+                <div className="flex items-center gap-1 text-gray-700">
+                  <PhoneOutlined className="text-blue-600 text-xs" />
+                  <span className="text-xs font-medium">{patient.mobile}</span>
+                </div>
+              )}
+
+              {/* Location */}
+              {patient.location && (
+                <div className="flex items-center gap-1 text-gray-700">
+                  <EnvironmentOutlined className="text-green-600 text-xs" />
+                  <span className="text-xs truncate max-w-[200px]">{patient.location}</span>
+                </div>
+              )}
+
+              {/* Age/Gender */}
+              {(patient.age || patient.gender) && (
+                <div className="flex items-center gap-1 text-gray-700">
+                  <UserOutlined className="text-purple-600 text-xs" />
+                  <span className="text-xs">
+                    {patient.age && `${patient.age} yrs`}
+                    {patient.age && patient.gender && ' • '}
+                    {patient.gender}
+                  </span>
+                </div>
+              )}
             </div>
+          </div>
+        </div>
+
+        {/* Save Consultation Button */}
+        {onSaveConsultation && (
+          <div className="flex-shrink-0">
+            <Button
+              onClick={(e) => onSaveConsultation?.(e)}
+              loading={isSaving}
+              disabled={isSaving}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              {buttonText}
+            </Button>
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ import {
   CreatePatient,
   UpdatePatient,
   PatientSearchFilters,
+  PatientStatistics,
 } from '../types/patient.types';
 
 // ============================================
@@ -20,6 +21,7 @@ import {
 export const getPatientQueryKey = (id: string) => ['patients', id];
 export const getPatientsQueryKey = (filters?: PatientSearchFilters) =>
   filters ? ['patients', 'list', JSON.stringify(filters)] : ['patients', 'list'];
+export const getPatientStatisticsQueryKey = (id: string) => ['patients', id, 'statistics'];
 
 // ============================================
 // GET HOOKS
@@ -55,6 +57,18 @@ export const usePatient = (id: string) => {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
+};
+
+export const usePatientStatistics = (id: string) => {
+  return useApiGet<PatientStatistics>(
+    getPatientStatisticsQueryKey(id),
+    `patients/${id}/statistics`,
+    {
+      enabled: !!id,
+      staleTime: 2 * 60 * 1000, // 2 minutes (more frequent updates for statistics)
+      gcTime: 5 * 60 * 1000, // 5 minutes
+    }
+  );
 };
 
 // ============================================

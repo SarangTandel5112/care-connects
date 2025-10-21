@@ -11,7 +11,10 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Skeleton } from 'antd';
 import { usePatient } from '@/modules/consultation';
 import { useUpdateAppointmentSilent } from '@/modules/appointment/hooks/useAppointments';
-import { UpdateAppointment, AppointmentStatus } from '@/modules/appointment/types/appointment.types';
+import {
+  UpdateAppointment,
+  AppointmentStatus,
+} from '@/modules/appointment/types/appointment.types';
 import { PatientHeader } from '@/modules/consultation/components/PatientHeader';
 import { PatientSelector } from '@/modules/consultation/components/PatientSelector';
 
@@ -119,7 +122,21 @@ export default function ConsultationsPage() {
         </div>
       ) : patientData ? (
         // Show patient header when patient is loaded
-        <PatientHeader patient={patientData} />
+        //TODO: please convert this to function and create 1 function and then use it. also don't use querySelector until it is not needed handle this in different manner.
+        <PatientHeader
+          patient={patientData}
+          onSaveConsultation={() => {
+            // This will be handled by the form's submit button
+            const form = document.querySelector('form');
+            if (form) {
+              const submitButton = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+              if (submitButton) {
+                submitButton.click();
+              }
+            }
+          }}
+          isSaving={false}
+        />
       ) : null}
 
       {/* Consultation Form - Only show when patient is selected */}
