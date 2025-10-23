@@ -6,7 +6,6 @@
 export enum BillingPaymentStatus {
   PENDING = 'Pending',
   PARTIAL = 'Partial',
-  PARTIALLY_PAID = 'Partially Paid',
   PAID = 'Paid',
   COMPLETED = 'Completed',
 }

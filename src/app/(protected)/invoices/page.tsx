@@ -169,7 +169,7 @@ export default function InvoicesPage() {
           color = 'success';
         } else if (status === BillingPaymentStatus.PENDING) {
           color = 'warning';
-        } else if (status === BillingPaymentStatus.PARTIALLY_PAID || status === BillingPaymentStatus.PARTIAL) {
+        } else if (status === BillingPaymentStatus.PARTIAL) {
           color = 'processing';
         }
         return <Tag color={color}>{status}</Tag>;
@@ -178,9 +178,7 @@ export default function InvoicesPage() {
       filters: [
         { text: 'Pending', value: BillingPaymentStatus.PENDING },
         { text: 'Partial', value: BillingPaymentStatus.PARTIAL },
-        { text: 'Partially Paid', value: BillingPaymentStatus.PARTIALLY_PAID },
         { text: 'Paid', value: BillingPaymentStatus.PAID },
-        { text: 'Completed', value: BillingPaymentStatus.COMPLETED },
       ],
       onFilter: (value, record) => record.paymentStatus === value,
     },
@@ -360,11 +358,11 @@ export default function InvoicesPage() {
       ),
     },
     {
-      key: BillingPaymentStatus.PARTIALLY_PAID,
+      key: BillingPaymentStatus.PARTIAL,
       label: (
         <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <DollarOutlined />
-          <span>Partially Paid</span>
+          <span>Partial</span>
         </span>
       ),
     },
@@ -374,15 +372,6 @@ export default function InvoicesPage() {
         <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <DollarOutlined />
           <span>Paid</span>
-        </span>
-      ),
-    },
-    {
-      key: BillingPaymentStatus.COMPLETED,
-      label: (
-        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <DollarOutlined />
-          <span>Completed</span>
         </span>
       ),
     },
