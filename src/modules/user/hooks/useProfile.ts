@@ -9,7 +9,8 @@ export const useUserProfile = () => {
     queryKey: ['user', 'profile'],
     queryFn: async () => {
       const response = await Axios.get('/users/profile');
-      return response.data;
+      // Extract actual user data from wrapped response
+      return response.data.data;
     },
   });
 };
@@ -21,7 +22,8 @@ export const useUpdateProfile = () => {
   return useMutation({
     mutationFn: async (data: UpdateProfile) => {
       const response = await Axios.put('/users/profile', data);
-      return response.data;
+      // Extract actual user data from wrapped response
+      return response.data.data;
     },
     onSuccess: () => {
       // Invalidate and refetch profile

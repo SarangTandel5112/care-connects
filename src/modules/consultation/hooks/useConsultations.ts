@@ -14,6 +14,7 @@ import {
   ConsultationDocument,
   CreateConsultationDocument,
   UpdateConsultationDocument,
+  ConsultationListDto,
 } from '../types/consultation.types';
 import { Patient } from '@/modules/patient/types/patient.types';
 
@@ -77,7 +78,44 @@ export const useConsultations = (filters?: ConsultationFilters) => {
 
   // Call hook unconditionally (required by Rules of Hooks)
   return useApiGet<Consultation[]>(getConsultationsQueryKey(filters), endpoint, {
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always fetch fresh data
+    gcTime: 10 * 60 * 1000, // 10 minutes
+  });
+};
+
+/**
+ * Hook to fetch consultations list with simplified DTO for table display
+ * @param filters - Optional filters (patientId, doctorId, fromDate, toDate)
+ * @returns React Query result with ConsultationListDto array
+ */
+export const useConsultationsList = (filters?: {
+  patientId?: string;
+  doctorId?: string;
+  fromDate?: string;
+  toDate?: string;
+}) => {
+  // Build query parameters
+  const queryParams = new URLSearchParams();
+
+  if (filters) {
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        queryParams.append(key, String(value));
+      }
+    });
+  }
+
+  const queryString = queryParams.toString();
+  const endpoint = queryString ? `consultations?${queryString}` : 'consultations';
+
+  // Use a different query key for the list view to avoid cache conflicts
+  // Serialize filters to string to satisfy React Query's string[] requirement
+  const queryKey = filters
+    ? ['consultations', 'list-view', JSON.stringify(filters)]
+    : ['consultations', 'list-view'];
+
+  return useApiGet<ConsultationListDto[]>(queryKey, endpoint, {
+    staleTime: 0, // Always fetch fresh data
     gcTime: 10 * 60 * 1000, // 10 minutes
   });
 };
@@ -90,7 +128,7 @@ export const useConsultations = (filters?: ConsultationFilters) => {
 export const useConsultation = (id: string) => {
   return useApiGet<Consultation>(getConsultationQueryKey(id), `consultations/${id}`, {
     enabled: !!id,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 0, // Always fetch fresh data
     gcTime: 10 * 60 * 1000,
   });
 };

@@ -13,3 +13,4 @@ export { ProceduresSection } from './ProceduresSection';
 export { PrescriptionsSection } from './PrescriptionsSection';
 export { BillingSection } from './BillingSection';
 export { ToothChart } from './ToothChart';
+export { ConsultationsListTable } from './ConsultationsListTable';

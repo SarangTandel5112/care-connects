@@ -446,3 +446,27 @@ export interface ConsultationFilters {
   startDate?: Date;
   endDate?: Date;
 }
+
+/**
+ * Simplified Consultation List DTO
+ * Used for consultation list view with formatted data
+ */
+export interface ConsultationListDto {
+  id: string;
+  patientName: string;
+  patientId: string;
+  patientMobile: string;
+  doctorName: string;
+  doctorId: string;
+  procedures?: string; // Comma-separated procedure names
+  complaints?: string;
+  examination?: string;
+  advice?: string;
+  totalAmount?: number;
+  pendingAmount?: number;
+  paymentStatus?: string;
+  prescriptionCount: number;
+  procedureCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}

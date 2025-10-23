@@ -6,6 +6,7 @@ import {
   FolderOutlined,
   SettingOutlined,
   MedicineBoxOutlined,
+  DollarOutlined,
 } from '@ant-design/icons';
 
 /**
@@ -43,6 +44,11 @@ export const menuItems: MenuItem[] = [
     label: 'Consultation',
     icon: <MedicineBoxOutlined style={{ fontSize: '18px' }} />,
     path: '/consultations',
+  },
+  {
+    label: 'Invoices',
+    icon: <DollarOutlined style={{ fontSize: '18px' }} />,
+    path: '/invoices',
   },
   {
     label: 'Templates',

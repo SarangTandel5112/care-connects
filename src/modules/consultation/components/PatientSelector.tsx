@@ -36,8 +36,8 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({ onPatientSelec
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
-            <UserOutlined className="text-3xl text-blue-600" />
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
+            <UserOutlined className="text-3xl text-white" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Select Patient</h2>
           <p className="text-gray-600">Search and select a patient to start the consultation</p>
@@ -60,7 +60,7 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({ onPatientSelec
           </div>
 
           {/* Dropdown */}
-          {isDropdownOpen && searchTerm.length >= 3 && (
+          {isDropdownOpen && searchTerm.length >= 1 && (
             <div className="absolute z-10 w-full mt-2 bg-white border border-gray-300 rounded-lg shadow-xl max-h-80 overflow-y-auto">
               {isLoading ? (
                 <div className="px-6 py-4 text-center text-gray-500">
@@ -126,19 +126,6 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({ onPatientSelec
             </div>
           )}
         </div>
-
-        {/* Helper Text */}
-        {searchTerm.length > 0 && searchTerm.length < 3 && (
-          <p className="mt-3 text-sm text-gray-500 text-center">
-            Type at least 3 characters to search...
-          </p>
-        )}
-
-        {searchTerm.length === 0 && (
-          <p className="mt-3 text-sm text-gray-500 text-center">
-            Start typing patient name or mobile number to search
-          </p>
-        )}
       </div>
     </div>
   );

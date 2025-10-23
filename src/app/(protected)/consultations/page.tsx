@@ -8,7 +8,7 @@
 
 import React, { useEffect, useState, useCallback, lazy, Suspense, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Skeleton } from 'antd';
+import { Skeleton, Divider, Typography } from 'antd';
 import { usePatient } from '@/modules/consultation';
 import { useUpdateAppointmentSilent } from '@/modules/appointment/hooks/useAppointments';
 import {
@@ -17,6 +17,9 @@ import {
 } from '@/modules/appointment/types/appointment.types';
 import { PatientHeader } from '@/modules/consultation/components/PatientHeader';
 import { PatientSelector } from '@/modules/consultation/components/PatientSelector';
+import { ConsultationsListTable } from '@/modules/consultation/components/ConsultationsListTable';
+
+const { Title } = Typography;
 
 // Code splitting: Lazy load the form component
 const ConsultationForm = lazy(() =>
@@ -162,6 +165,20 @@ export default function ConsultationsPage() {
             />
           </Suspense>
         </div>
+      )}
+
+      {/* Divider and Recent Consultations Section */}
+      {!selectedPatientId && (
+        <>
+          <Divider style={{ marginTop: 32, marginBottom: 24 }} />
+
+          <div style={{ marginBottom: 16 }}>
+            <Title level={4}>Recent Consultations</Title>
+          </div>
+
+          {/* Consultations List Table */}
+          <ConsultationsListTable />
+        </>
       )}
     </div>
   );
