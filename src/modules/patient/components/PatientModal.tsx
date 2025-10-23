@@ -8,7 +8,7 @@ import { Formik, Form, Field, ErrorMessage, FieldProps } from 'formik';
 import { Button, Modal } from '@/components/ui';
 import { Input } from '@/components/ui';
 import { Select } from 'antd';
-import { UserOutlined, IdcardOutlined, HomeOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { UserOutlined, HomeOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useAppSelector } from '@/store/hooks';
 import { selectMedicalConditions } from '@/store/slices/medicalConditionsSlice';
 import * as Yup from 'yup';
@@ -177,8 +177,8 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                 Basic Information
               </h3>
 
-              {/* Name Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              {/* Name and Phone Fields - 3 columns */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     First Name *
@@ -220,28 +220,27 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                     className="text-red-500 text-xs mt-1"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Phone Number *
+                  </label>
+                  <Field name="mobile">
+                    {({ field }: FieldProps) => (
+                      <Input
+                        {...field}
+                        placeholder="Enter 10-digit mobile number"
+                        disabled={mode === 'view'}
+                        className={errors.mobile && touched.mobile ? 'border-red-500' : ''}
+                      />
+                    )}
+                  </Field>
+                  <ErrorMessage name="mobile" component="p" className="text-red-500 text-xs mt-1" />
+                </div>
               </div>
 
-              {/* Phone Number */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number *
-                </label>
-                <Field name="mobile">
-                  {({ field }: FieldProps) => (
-                    <Input
-                      {...field}
-                      placeholder="Enter 10-digit mobile number"
-                      disabled={mode === 'view'}
-                      className={errors.mobile && touched.mobile ? 'border-red-500' : ''}
-                    />
-                  )}
-                </Field>
-                <ErrorMessage name="mobile" component="p" className="text-red-500 text-xs mt-1" />
-              </div>
-
-              {/* Gender and Age */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Gender, Age, and Patient Group - 3 columns */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
                   <Field name="gender">
@@ -283,17 +282,7 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                   </Field>
                   <ErrorMessage name="age" component="p" className="text-red-500 text-xs mt-1" />
                 </div>
-              </div>
-            </div>
 
-            {/* Personal Information Section */}
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <h3 className="text-base font-semibold text-gray-900 mb-4 flex items-center">
-                <IdcardOutlined className="mr-2 text-green-600" />
-                Personal Information
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Patient Group
@@ -320,35 +309,38 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                     className="text-red-500 text-xs mt-1"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Number of Children
-                  </label>
-                  <Field name="numberOfChildren">
-                    {({ field }: FieldProps) => (
-                      <Input
-                        {...field}
-                        type="number"
-                        onChange={(e) =>
-                          setFieldValue(
-                            'numberOfChildren',
-                            e.target.value ? parseInt(e.target.value) : undefined
-                          )
-                        }
-                        placeholder="Enter number of children"
-                        disabled={isViewMode(mode)}
-                      />
-                    )}
-                  </Field>
-                  <ErrorMessage
-                    name="numberOfChildren"
-                    component="p"
-                    className="text-red-500 text-xs mt-1"
-                  />
-                </div>
+              {/* Number of Children - single field */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Number of Children
+                </label>
+                <Field name="numberOfChildren">
+                  {({ field }: FieldProps) => (
+                    <Input
+                      {...field}
+                      type="number"
+                      onChange={(e) =>
+                        setFieldValue(
+                          'numberOfChildren',
+                          e.target.value ? parseInt(e.target.value) : undefined
+                        )
+                      }
+                      placeholder="Enter number of children"
+                      disabled={isViewMode(mode)}
+                    />
+                  )}
+                </Field>
+                <ErrorMessage
+                  name="numberOfChildren"
+                  component="p"
+                  className="text-red-500 text-xs mt-1"
+                />
               </div>
             </div>
+
+            {/* Personal Information Section - Removed since fields moved to Basic Info */}
 
             {/* Address Information Section */}
             <div className="bg-gray-50 p-4 rounded-lg">
@@ -357,27 +349,28 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                 Address Information
               </h3>
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Location/Address
-                  </label>
-                  <Field name="location">
-                    {({ field }: FieldProps) => (
-                      <Input
-                        {...field}
-                        placeholder="Enter location/address"
-                        disabled={isViewMode(mode)}
-                      />
-                    )}
-                  </Field>
-                  <ErrorMessage
-                    name="location"
-                    component="p"
-                    className="text-red-500 text-xs mt-1"
-                  />
-                </div>
+                {/* Location/Address and City - 75% and 25% split */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="md:col-span-3">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Location/Address
+                    </label>
+                    <Field name="location">
+                      {({ field }: FieldProps) => (
+                        <Input
+                          {...field}
+                          placeholder="Enter location/address"
+                          disabled={isViewMode(mode)}
+                        />
+                      )}
+                    </Field>
+                    <ErrorMessage
+                      name="location"
+                      component="p"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
                     <Field name="city">
@@ -387,7 +380,10 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                     </Field>
                     <ErrorMessage name="city" component="p" className="text-red-500 text-xs mt-1" />
                   </div>
+                </div>
 
+                {/* State, Country, ZIP Code, Region - 4 columns */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
                     <Field name="state">
@@ -401,9 +397,7 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                       className="text-red-500 text-xs mt-1"
                     />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
                     <Field name="country">
@@ -435,6 +429,20 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                       className="text-red-500 text-xs mt-1"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Region</label>
+                    <Field name="region">
+                      {({ field }: FieldProps) => (
+                        <Input {...field} placeholder="Enter region" disabled={isViewMode(mode)} />
+                      )}
+                    </Field>
+                    <ErrorMessage
+                      name="region"
+                      component="p"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -446,57 +454,66 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
                 Additional Information
               </h3>
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Referred By
-                  </label>
-                  <Field name="referredBy">
-                    {({ field }: FieldProps) => (
-                      <Input
-                        {...field}
-                        placeholder="Who referred this patient?"
-                        disabled={isViewMode(mode)}
-                      />
-                    )}
-                  </Field>
-                  <ErrorMessage
-                    name="referredBy"
-                    component="p"
-                    className="text-red-500 text-xs mt-1"
-                  />
+                {/* Referred By and Medical Conditions - 2 columns */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Referred By
+                    </label>
+                    <Field name="referredBy">
+                      {({ field }: FieldProps) => (
+                        <Input
+                          {...field}
+                          placeholder="Who referred this patient?"
+                          disabled={isViewMode(mode)}
+                          className="h-10 flex items-center"
+                        />
+                      )}
+                    </Field>
+                    <ErrorMessage
+                      name="referredBy"
+                      component="p"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Medical Conditions
+                    </label>
+                    <Field name="medicalConditions">
+                      {({ field }: FieldProps) => (
+                        <Select
+                          mode="tags"
+                          style={{ width: '100%' }}
+                          placeholder="Select or type medical conditions"
+                          value={field.value || []}
+                          onChange={(value) => setFieldValue('medicalConditions', value)}
+                          disabled={isViewMode(mode)}
+                          allowClear
+                          showSearch
+                          maxTagCount={5}
+                          maxTagTextLength={15}
+                          options={
+                            Array.isArray(medicalConditions)
+                              ? medicalConditions.map((condition) => ({
+                                  label: condition.name,
+                                  value: condition.name,
+                                }))
+                              : []
+                          }
+                        />
+                      )}
+                    </Field>
+                    <ErrorMessage
+                      name="medicalConditions"
+                      component="p"
+                      className="text-red-500 text-xs mt-1"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Medical Conditions
-                  </label>
-                  <Field name="medicalConditions">
-                    {({ field }: FieldProps) => (
-                      <Select
-                        mode="tags"
-                        style={{ width: '100%' }}
-                        placeholder="Select or type medical conditions"
-                        value={field.value || []}
-                        onChange={(value) => setFieldValue('medicalConditions', value)}
-                        disabled={isViewMode(mode)}
-                        options={
-                          Array.isArray(medicalConditions)
-                            ? medicalConditions.map((condition) => ({
-                                label: condition.name,
-                                value: condition.name,
-                              }))
-                            : []
-                        }
-                      />
-                    )}
-                  </Field>
-                  <ErrorMessage
-                    name="medicalConditions"
-                    component="p"
-                    className="text-red-500 text-xs mt-1"
-                  />
-                </div>
-
+                {/* Consents - full width */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Consents</label>
                   <Field name="consents">
@@ -526,7 +543,7 @@ const PatientModalComponent: React.FC<PatientModalProps> = ({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="lg" footer={renderFooter()}>
+    <Modal isOpen={isOpen} onClose={onClose} title={title} size="2xl" footer={renderFooter()}>
       {renderForm()}
     </Modal>
   );
